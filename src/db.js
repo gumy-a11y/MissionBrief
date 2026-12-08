@@ -14,6 +14,7 @@ export const ID_RE = /^[a-z0-9._-]{3,30}$/;
 
 function frError(e) {
   const m = (e && e.message) || '';
+  if (/signups? (are|is) (disabled|not allowed)/i.test(m)) return new Error("Création de compte désactivée sur le serveur : activez le fournisseur Email et l'inscription des nouveaux utilisateurs dans Supabase.");
   if (/invalid login credentials/i.test(m)) return new Error('Identifiant ou mot de passe incorrect.');
   if (/already registered|already exists/i.test(m)) return new Error('Cet identifiant est déjà utilisé.');
   if (/email not confirmed/i.test(m)) return new Error("Compte non activé : la confirmation d'e-mail doit être désactivée dans Supabase.");
