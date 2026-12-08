@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+/* global __SB_URL__, __SB_KEY__ */
+const url = __SB_URL__; // injectés à la construction (voir vite.config.js)
+const key = __SB_KEY__;
 
 export const sb = url && key ? createClient(url, key) : null;
 

@@ -27,6 +27,8 @@ Application web (mobile d'abord) pour rédiger les ordres du chef et visualiser 
 2. **Environment Variables** : ajouter
    - `VITE_SUPABASE_URL` = URL du projet Supabase
    - `VITE_SUPABASE_PUBLISHABLE_KEY` = clé publishable (ou anon)
+   - Les noms créés par l'intégration Supabase de Vercel (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`) sont aussi acceptés.
+   - Les variables sont lues **au moment du déploiement** : après les avoir ajoutées ou modifiées, relancer un déploiement (Deployments > … > Redeploy).
 3. **Deploy**. L'adresse sera du type `missionbrief.vercel.app` (nom modifiable dans Settings > Domains).
 
 ## Développement local

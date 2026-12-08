@@ -99,7 +99,7 @@ async function doLogin(){
   msg.textContent='';
   if(!id||!pw){msg.textContent='Saisissez votre identifiant et votre mot de passe.';return}
   if(id.includes('@')){msg.textContent="L'identifiant n'est pas une adresse mail.";return}
-  if(!sb){msg.textContent='Configuration du serveur manquante (Supabase).';return}
+  if(!sb){msg.textContent="Configuration du serveur manquante (Supabase) : l'URL ou la clé du projet n'étaient pas présentes lors de la mise en ligne.";return}
   if(authMode==='up'){
     if(!ID_RE.test(id)){msg.textContent="Identifiant invalide : 3 à 30 caractères, lettres minuscules sans accent, chiffres, point ou tiret.";return}
     if(pw.length<8){msg.textContent='Mot de passe trop court (8 caractères minimum).';return}
