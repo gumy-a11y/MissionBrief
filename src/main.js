@@ -152,7 +152,7 @@ async function goCode() {
 /* ======================================================================
    3. Choix du rôle
    ====================================================================== */
-function showRoleScreen(info) {
+function showRoleScreen(info, inSession = false) {
   show('role');
   const taken = new Set(info.taken || []);
   const cur = { role: null, section: null, groupe: null };
@@ -165,7 +165,8 @@ function showRoleScreen(info) {
     const secFull = (s) => taken.has('CDS-' + s);
     const grpFull = (g) => taken.has('CDG-' + g);
     c.innerHTML = `<p class="eyebrow">Session <span class="mono">${esc(info.code)}</span> · expire le ${ddmm(new Date(info.expires_at))}</p>
-      <h1>Votre rôle</h1>
+      <h1>${inSession ? 'Changer de rôle' : 'Votre rôle'}</h1>
+      ${info.my_seat ? `<p class="note">Place actuelle : <b>${esc(seatLabel(info.my_seat, true))}</b>. Les missions déjà rédigées restent attachées à cette place et la libérer la rend disponible pour un autre chef.</p>` : ''}
       <div class="roles">${['CDU', 'CDS', 'CDG'].map((r) => { const full = r === 'CDU' && taken.has('CDU');
         return `<button class="rolec" data-r="${r}" aria-pressed="${cur.role === r}" ${full ? 'disabled' : ''}><b>${r}</b><span>${esc(ROLES[r])}</span>${full ? '<em>occupé</em>' : ''}</button>`; }).join('')}</div>
       ${cur.role === 'CDS' || cur.role === 'CDG' ? `<label class="f">${cur.role === 'CDS' ? 'Votre section' : 'Section de votre groupe'}</label>
@@ -175,13 +176,17 @@ function showRoleScreen(info) {
       <p class="note">${taken.size ? 'Les places grisées sont déjà prises dans cette session.' : ''}</p>
       <button class="btn w mt" id="joinGo" ${ready() ? '' : 'disabled'}>Entrer dans la session</button>
       <div class="msg" id="roleMsg" role="alert"></div>
-      <button class="linkbtn" id="roleBack">Changer de code</button>`;
+      <button class="linkbtn" id="roleBack">${inSession ? 'Annuler, revenir à la session' : 'Changer de code'}</button>`;
     $$('.rolec', c).forEach((b) => { b.onclick = () => { cur.role = b.dataset.r; cur.section = null; cur.groupe = null; draw(); }; });
     $$('[data-pick] button', c).forEach((b) => { b.onclick = () => { const k = b.parentElement.dataset.pick; cur[k] = +b.dataset.v; if (k === 'section') cur.groupe = null; draw(); }; });
-    $('#roleBack').onclick = () => showSessionScreen(info.code);
+    $('#roleBack').onclick = () => { if (inSession && S.sess) { show('app'); render(); } else showSessionScreen(info.code); };
     $('#joinGo').onclick = async () => {
       const btn = $('#joinGo'); btn.disabled = true; btn.textContent = 'Connexion à la session…';
-      try { const r = await db.joinSession(info.code, cur.role, cur.section, cur.groupe); await enterSession(r); }
+      try {
+        const r = await db.joinSession(info.code, cur.role, cur.section, cur.groupe);
+        const changed = inSession && info.my_seat && info.my_seat !== r.seat;
+        await enterSession(r); if (changed) toast(`Rôle modifié : ${seatLabel(r.seat, true)}.`);
+      }
       catch (e) { $('#roleMsg').textContent = e.message; btn.disabled = false; btn.textContent = 'Entrer dans la session'; }
     };
   };
@@ -210,6 +215,10 @@ async function enterSession(r) {
     if (row) loadMission(row);
   }
   show('app'); render(); startClock();
+}
+async function changeRole() {
+  await flush(); closeDrawer(); closeSheet();
+  try { showRoleScreen(await db.sessionInfo(S.sess.code), true); } catch (e) { toast(e.message, true); }
 }
 function leaveSession() { flush(); stopClock(); destroyCarte(); destroyOrdre(); store.del('mb.last.' + S.user); const code = S.sess?.code || ''; S.sess = null; showSessionScreen('', ''); if (code) toast(`Session ${code} quittée. Vous pourrez y revenir avec son code.`); }
 
@@ -357,6 +366,7 @@ async function openDrawer(expand) {
       <div class="dsub ${expand ? '' : 'hide'}" id="dSub"><p class="note"><span class="spin"></span>Chargement…</p></div>
       <button class="ditem" id="dBack">Backlog</button>
       ${s.role === 'CDG' ? '<button class="ditem" id="dNew">Nouvelle mission</button>' : ''}
+      <button class="ditem" id="dRole">Changer de rôle</button>
       <button class="ditem" id="dSess">Changer de session</button>
     </nav>`;
   $('#dClose').onclick = closeDrawer;
@@ -365,6 +375,7 @@ async function openDrawer(expand) {
   $('#dBack').onclick = () => openView({ type: 'backlog' });
   const dn = $('#dNew'); if (dn) dn.onclick = () => { closeDrawer(); hooks.newMission(); };
   $('#dSess').onclick = () => { closeDrawer(); leaveSession(); };
+  $('#dRole').onclick = changeRole;
   try {
     const rows = (await db.listMissions(s.session_id)).filter((r) => r.author !== S.user && r.statut === 'enregistree');
     const sub = $('#dSub'); if (!sub) return;
@@ -383,6 +394,7 @@ function openSheet() { $('#sheetSess').textContent = S.sess ? `${S.sess.code} ·
 function closeSheet() { $('#sheet').classList.add('hide'); }
 $('#gearBtn').onclick = openSheet; $('#closeSheet').onclick = closeSheet; $('#logout').onclick = () => { closeSheet(); logout(); };
 $('#changeSess').onclick = () => { closeSheet(); leaveSession(); };
+$('#changeRole').onclick = changeRole;
 $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
 
 /* ======================================================================

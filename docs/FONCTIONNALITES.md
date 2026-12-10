@@ -6,7 +6,8 @@ Journal des fonctionnalités par version. Mis à jour à chaque évolution.
 |---|---|---|---|
 | V0 | 08/12/2026 | Prototype (aperçu Claude) | Parcours CDG complet sur carte fictive, pour itérer |
 | V1 | 08/12/2026 | Remplacée par la V2 | Comptes, SMEPP CDG, carte IGN, placement guidé, fiche mission |
-| V2 | 10/12/2026 | **En ligne** | Sessions mission partagées par code (CDU-CDS-CDG), nouvelle navigation, nouveau design |
+| V2 | 10/12/2026 | En ligne | Sessions mission partagées par code (CDU-CDS-CDG), nouvelle navigation, nouveau design |
+| V2.1 | 10/12/2026 | **En ligne** | Changement de rôle dans une session ouverte |
 | V3 | — | À venir | Considérations métier : cadres d'ordre CDS et CDU, temps de la manœuvre |
 | V4 | — | À étudier | Partage d'un baptême terrain, export PDF de la mission |
 
@@ -22,6 +23,15 @@ Journal des fonctionnalités par version. Mis à jour à chaque évolution.
 - **Cartographie** : fond IGN Géoplateforme (Plan IGN, photographies aériennes), recherche de lieux IGN ; repli sur une carte d'exercice fictive si l'IGN est inaccessible.
 - **Symbologie** : OTAN APP-6 (bibliothèque milsymbol).
 - **Données** : usage avec des ordres **fictifs** uniquement tant que la chaîne SSI n'a pas validé l'emploi.
+
+---
+
+## V2.1 — Changer de rôle (10/12/2026)
+
+- Nouvelle entrée **« Changer de rôle »** dans le menu ☰ et dans les réglages ⚙.
+- Ouvre l'écran de choix du rôle pour la session en cours, avec la place actuelle rappelée ; « Annuler, revenir à la session » ramène sans rien changer.
+- La place quittée devient libre pour un autre chef. Les missions déjà rédigées restent attachées à l'ancienne place (elles réapparaissent si l'on reprend cette place).
+- Origine : un rôle choisi par erreur ne pouvait pas être corrigé simplement.
 
 ---
 
@@ -46,12 +56,13 @@ Au retour dans l'application, l'utilisateur retrouve directement sa dernière se
 
 ### Navigation
 - **Onglets** (en haut) : « Carte », « Note », « Ma mission ».
-- **⚙ Réglages** (en haut à droite) : jour / nuit, taille du texte, changer de session, se déconnecter.
+- **⚙ Réglages** (en haut à droite) : jour / nuit, taille du texte, changer de rôle (V2.1), changer de session, se déconnecter.
 - **☰ Menu** (en haut à gauche) :
   - en-tête : code de la session (copiable), place, date d'expiration ;
   - **Les ordres** : sous-menu des ordres que l'on est autorisé à consulter, regroupés par place ;
   - **Backlog** : missions de la session que l'on peut consulter (les siennes, brouillons compris, et celles des autres selon les règles ci-dessous) ;
   - **Nouvelle mission** (CDG) ;
+  - **Changer de rôle** (V2.1) ;
   - **Changer de session**.
 - **Bandeau d'état** sous les onglets : code de session, place, n° de mission, état de l'enregistrement, heure.
 
