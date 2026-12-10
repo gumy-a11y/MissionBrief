@@ -45,6 +45,6 @@ npm run dev
 - L'identifiant n'est pas une adresse mail. Il est converti en adresse interne `identifiant@missionbrief.app`, jamais affichée ni utilisée pour envoyer des messages.
 - Un utilisateur ne voit que ses propres missions (sécurité au niveau des lignes, RLS). Il ne peut modifier ni son rôle ni son identifiant.
 
-## Versions ultérieures
+## Documentation fonctionnelle
 
-Assignation de missions par un supérieur, Backlog, OPO CDS et CDU, photos dans les notes, modification avancée de la carte.
+Fonctionnalités par version et versions ultérieures : [docs/FONCTIONNALITES.md](docs/FONCTIONNALITES.md).
