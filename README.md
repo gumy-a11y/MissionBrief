@@ -2,7 +2,7 @@
 
 Application web (mobile d'abord) pour rédiger les ordres du chef et visualiser la manœuvre en symbologie OTAN APP-6.
 
-**V1** : chef de groupe (cadre d'ordre SMEPP), carte IGN Géoplateforme, placement guidé des symboles, fiche mission (mémo et notes), comptes et missions enregistrés dans Supabase. Mode jour / nuit.
+**V2** : sessions mission partagées par code au sein d'une unité constituée (CDU, CDS, CDG), consultation des ordres selon la hiérarchie, enchaînement des missions. Rédaction du chef de groupe (cadre d'ordre SMEPP), carte IGN Géoplateforme, placement guidé des symboles, mémo et notes. Mode jour / nuit.
 
 > Usage avec des ordres **fictifs** uniquement tant que l'emploi n'a pas été validé par la chaîne SSI.
 
@@ -17,7 +17,7 @@ Application web (mobile d'abord) pour rédiger les ordres du chef et visualiser 
 
 ### 1. Supabase
 
-1. **SQL Editor > New query** : coller le contenu de `supabase/migrations/0001_init.sql`, puis **Run**.
+1. **SQL Editor > New query** : exécuter, dans l'ordre et une seule fois chacun, `supabase/migrations/0001_init.sql` puis `supabase/migrations/0002_v2_sessions.sql` (coller, puis **Run**). Le second **efface les comptes et missions V1**.
 2. **Authentication > Sign In / Providers > Email** : désactiver **Confirm email** (les comptes sont créés avec un identifiant, sans vraie adresse mail), puis enregistrer.
 3. **Project Settings > API Keys** : noter l'**URL du projet** et la **clé publishable** (ou « anon »).
 
@@ -41,9 +41,10 @@ npm run dev
 
 ## Comptes
 
-- Création libre depuis l'écran de connexion (onglet « Créer un compte ») : identifiant, mot de passe (8 caractères min.), rôle CDG / CDS / CDU.
+- Création libre depuis l'écran de connexion (onglet « Créer un compte ») : identifiant et mot de passe (8 caractères min.). On reste connecté d'une visite à l'autre.
 - L'identifiant n'est pas une adresse mail. Il est converti en adresse interne `identifiant@missionbrief.app`, jamais affichée ni utilisée pour envoyer des messages.
-- Un utilisateur ne voit que ses propres missions (sécurité au niveau des lignes, RLS). Il ne peut modifier ni son rôle ni son identifiant.
+- Le rôle (CDU, CDS + section, CDG + groupe) se choisit **à l'entrée de chaque session**, avec le code mission.
+- Les règles de consultation des ordres sont appliquées par la base (RLS) : voir la documentation fonctionnelle.
 
 ## Documentation fonctionnelle
 

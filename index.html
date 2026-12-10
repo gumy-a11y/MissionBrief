@@ -4,27 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MissionBrief</title>
-<meta name="description" content="Rédaction des ordres et visualisation de la manœuvre en symbologie APP-6.">
-<meta name="theme-color" content="#4b5030">
+<meta name="description" content="Rédaction des ordres et visualisation de la manœuvre en symbologie APP-6, en session partagée par l'unité.">
+<meta name="theme-color" content="#121212">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
 </head>
 <body>
-
 <div class="boot" id="boot">Chargement…</div>
-<section id="login" class="hide" aria-label="Connexion">
-  <svg class="topo" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="var(--coy)" stroke-width="1.2" id="topoG"></g></svg>
+
+<!-- 1. Connexion / création de compte -->
+<section id="auth" class="screen hide" aria-label="Connexion">
+  <svg class="topo" aria-hidden="true"></svg>
   <div class="card" id="loginForm" role="form" aria-labelledby="authT">
     <div class="seg" data-auth role="group" aria-label="Choix">
       <button type="button" data-a="in" aria-pressed="true">Connexion</button>
       <button type="button" data-a="up" aria-pressed="false">Créer un compte</button>
     </div>
-    <h1 id="authT" style="margin-top:20px">Connexion</h1>
+    <h1 id="authT">Connexion</h1>
     <p class="lead">Accès réservé aux chefs de groupe, de section et commandants d'unité.</p>
     <label class="f" for="uid">Identifiant</label>
     <input class="in" id="uid" name="uid" autocapitalize="none" autocomplete="username" spellcheck="false" placeholder="ex. sgt.martin">
@@ -35,55 +37,71 @@
       <label class="f" for="upw2">Confirmer le mot de passe</label>
       <input class="in" id="upw2" type="password" autocomplete="new-password">
       <p class="note">8 caractères minimum.</p>
-      <label class="f" id="roleL">Rôle</label>
-      <div class="seg three" role="group" aria-labelledby="roleL" data-seg="role">
-        <button type="button" data-v="CDG" aria-pressed="true">CDG</button>
-        <button type="button" data-v="CDS" aria-pressed="false">CDS</button>
-        <button type="button" data-v="CDU" aria-pressed="false">CDU</button>
-      </div>
     </div>
     <label class="f" id="modeL">Affichage</label>
     <div class="seg" role="group" aria-labelledby="modeL" data-seg="mode">
       <button type="button" data-v="jour" aria-pressed="true">Jour</button>
       <button type="button" data-v="nuit" aria-pressed="false">Nuit</button>
     </div>
-    <button class="btn w" style="margin-top:22px" type="button" id="loginBtn">Se connecter</button>
+    <button class="btn w mt" type="button" id="loginBtn">Se connecter</button>
     <div class="msg" id="loginMsg" role="alert"></div>
   </div>
 </section>
 
-<section id="app" class="hide">
-  <nav class="tabs" role="tablist" aria-label="Navigation">
-    <button role="tab" data-tab="ordres" aria-selected="false">Ordres du chef</button>
-    <button role="tab" data-tab="carte" aria-selected="false">Carte</button>
-    <button role="tab" data-tab="backlog" aria-selected="false">Backlog</button>
-    <button role="tab" data-tab="reglages" aria-selected="false">Réglages</button>
-    <button class="gear" id="gearBtn" aria-label="Paramètres">⚙</button>
-  </nav>
-  <main>
-    <div id="vEmpty" class="empty hide"><div><h2 id="emptyT"></h2><p>Cet onglet sera disponible dans une version ultérieure.</p><button class="btn ghost" id="backMission">Revenir à la mission en cours</button></div></div>
-    <div id="vNotCdg" class="empty hide"><div><h2>Cadre d'ordre non disponible</h2><p id="notCdgT"></p></div></div>
-    <div id="vWizard" class="hide"></div>
-  </main>
+<!-- 2. Code mission -->
+<section id="sess" class="screen hide" aria-label="Session mission">
+  <svg class="topo" aria-hidden="true"></svg>
+  <div class="card" id="sessCard"></div>
 </section>
 
+<!-- 3. Choix du rôle -->
+<section id="role" class="screen hide" aria-label="Choix du rôle">
+  <svg class="topo" aria-hidden="true"></svg>
+  <div class="card" id="roleCard"></div>
+</section>
 
+<!-- 4. Application -->
+<section id="app" class="hide">
+  <header class="top">
+    <button class="ico" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="drawer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="tabs" role="tablist" aria-label="Onglets">
+      <button role="tab" data-tab="carte" aria-selected="false">Carte</button>
+      <button role="tab" data-tab="note" aria-selected="false">Note</button>
+      <button role="tab" data-tab="mission" aria-selected="true">Ma mission</button>
+    </nav>
+    <button class="ico" id="gearBtn" aria-label="Réglages">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+    </button>
+  </header>
+  <div class="strip" id="strip" role="status"></div>
+  <main id="view"></main>
+</section>
 
+<!-- Menu ☰ -->
+<div class="drawer hide" id="drawer">
+  <aside class="dpanel" aria-label="Menu"><div id="dbody"></div></aside>
+</div>
+
+<!-- Réglages ⚙ -->
 <div class="sheet hide" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT">
   <div>
-    <h2 id="sheetT">Paramètres</h2>
+    <h2 id="sheetT">Réglages</h2>
     <div class="row"><label class="f" id="m2">Affichage</label>
       <div class="seg" role="group" aria-labelledby="m2" data-seg="mode"><button type="button" data-v="jour">Jour</button><button type="button" data-v="nuit">Nuit</button></div></div>
     <div class="row"><label class="f" id="m3">Taille du texte</label>
       <div class="seg" role="group" aria-labelledby="m3" data-seg="taille"><button type="button" data-v="normal">Normale</button><button type="button" data-v="grand">Grande</button></div></div>
+    <div class="row"><label class="f">Session</label><p class="note" id="sheetSess"></p></div>
     <div class="btns">
-      <button class="btn ghost" id="resetDraft">Effacer le brouillon</button>
+      <button class="btn ghost" id="changeSess">Changer de session</button>
       <button class="btn ghost" id="logout">Se déconnecter</button>
       <button class="btn" id="closeSheet">Fermer</button>
     </div>
   </div>
 </div>
 
+<div class="toast hide" id="toast" role="status"></div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
