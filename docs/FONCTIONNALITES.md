@@ -117,6 +117,7 @@ Prototype interactif publié dans Claude : mêmes écrans que la V1, comptes de 
 | # | Fonctionnalité | Version | Statut |
 |---|---|---|---|
 | 1 | Cadres d'ordre **OPO CDS** et **OPO CDU**, avec explication des temps de la manœuvre | V3 | À faire |
+| 1 bis | **Exemple fictif pour chaque cadre d'ordre** (bouton « Remplir avec l'exemple fictif »), sur le modèle du SMEPP : un exemple OPO CDS et un exemple OPO CDU cohérents entre eux et avec l'exemple CDG (même terrain, même ennemi) | V3 | À faire |
 | 2 | **Temps 1** : le CDS consulte le Temps 1 du CDU ; les CDG consultent le Temps 1 (et la carte) de leur CDS | V3 | À faire |
 | 3 | **Suppression de la carte du CDG** (échelon non pertinent) au profit de la carte du Temps 1 du CDS | V3 | À faire |
 | 4 | Modification d'un symbole déjà posé sur la carte (déplacer, éditer) | V3 | À faire |
