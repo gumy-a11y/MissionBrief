@@ -8,8 +8,8 @@ Journal des fonctionnalités par version. Mis à jour à chaque évolution.
 | V1 | 08/12/2026 | Remplacée par la V2 | Comptes, SMEPP CDG, carte IGN, placement guidé, fiche mission |
 | V2 | 10/12/2026 | En ligne | Sessions mission partagées par code (CDU-CDS-CDG), nouvelle navigation, nouveau design |
 | V2.1 | 10/12/2026 | **En ligne** | Changement de rôle dans une session ouverte |
-| V3 | — | À venir | Considérations métier : cadres d'ordre CDS et CDU, temps de la manœuvre |
-| V4 | — | À étudier | Partage d'un baptême terrain, export PDF de la mission |
+| V3 | — | En préparation | Considérations métier, échelon CDS : OPO CDS, temps de la manœuvre, carte du CDS |
+| V4 | — | À venir | OPO CDU ; partage d'un baptême terrain, export PDF (à étudier) |
 
 ---
 
@@ -116,9 +116,11 @@ Prototype interactif publié dans Claude : mêmes écrans que la V1, comptes de 
 
 | # | Fonctionnalité | Version | Statut |
 |---|---|---|---|
-| 1 | Cadres d'ordre **OPO CDS** et **OPO CDU**, avec explication des temps de la manœuvre | V3 | À faire |
-| 1 bis | **Exemple fictif pour chaque cadre d'ordre** (bouton « Remplir avec l'exemple fictif »), sur le modèle du SMEPP : un exemple OPO CDS et un exemple OPO CDU cohérents entre eux et avec l'exemple CDG (même terrain, même ennemi) | V3 | À faire |
-| 2 | **Temps 1** : le CDS consulte le Temps 1 du CDU ; les CDG consultent le Temps 1 (et la carte) de leur CDS | V3 | À faire |
+| 1 | Cadre d'ordre **OPO CDS**, avec les temps de la manœuvre (trame et missions de la section reçues le 11/12) | V3 | En préparation |
+| 1 ter | Cadre d'ordre **OPO CDU** | V4 | À faire (reporté de la V3 le 11/12) |
+| 1 quater | **Carte du CDS** : ses groupes, les autres sections, ENI initial et, le cas échéant, secondaire ; graphismes tactiques OTAN adaptés à sa mission et à celles de ses groupes | V3 | En préparation |
+| 1 bis | **Exemple fictif pour chaque cadre d'ordre** (bouton « Remplir avec l'exemple fictif »), sur le modèle du SMEPP : un exemple OPO CDS (V3) puis OPO CDU (V4), cohérents entre eux et avec l'exemple CDG (même terrain, même ennemi) | V3 / V4 | À faire |
+| 2 | **Temps 1** : les CDG consultent le Temps 1 (et la carte) de leur CDS (V3) ; le CDS consulte le Temps 1 du CDU (V4) | V3 / V4 | À faire |
 | 3 | **Suppression de la carte du CDG** (échelon non pertinent) au profit de la carte du Temps 1 du CDS | V3 | À faire |
 | 4 | Modification d'un symbole déjà posé sur la carte (déplacer, éditer) | V3 | À faire |
 | 5 | Photos dans les notes | V3 | À faire |
