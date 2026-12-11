@@ -1,0 +1,195 @@
+/* Cadre d'ordre OPO du chef de section (V3).
+   Types de champs : texte (par défaut, zone de saisie), line (une ligne), choice (boutons),
+   mission (liste avec recherche), sections (autres sections), groupes (missions des subordonnés). */
+
+// Missions de la section (synonymes retenus par la recherche, non affichés)
+export const MISSIONS_SECTION = [
+  ['Éclairer', 'Rechercher du renseignement sans engager le combat, pour assurer la sûreté rapprochée.', 'Renseignement et sûreté', ''],
+  ['Reconnaître', "Aller chercher du renseignement tactique ou technique sur le terrain ou l'ennemi, en acceptant éventuellement le combat.", 'Renseignement et sûreté', ''],
+  ['Surveiller', 'Repérer toute activité ennemie, alerter et renseigner.', 'Renseignement et sûreté', ''],
+  ['Couvrir', 'Protéger une unité amie ou un axe contre une menace extérieure ou latérale.', 'Renseignement et sûreté', 'flanc-garder flanc garder'],
+  ['Guider', "Orienter une unité amie pour éviter les erreurs d'itinéraire et assurer sa sûreté lors d'un déplacement.", 'Renseignement et sûreté', ''],
+  ["S'emparer de", "Conquérir un point ou une zone et s'y installer.", 'Action offensive et destruction', ''],
+  ['Fixer', "Contenir l'ennemi sur place pour l'empêcher de manœuvrer ou de se renforcer ailleurs.", 'Action offensive et destruction', ''],
+  ['Détruire', "Réduire ou anéantir la capacité d'action de l'ennemi ou d'un objectif (par le feu ou des moyens spécialisés, notamment en section d'appui ou antichar).", 'Action offensive et destruction', 'neutraliser'],
+  ['Tenir', 'Occuper et conserver un point ou une zone face à une attaque.', 'Action défensive, appui et soutien', 'défendre'],
+  ['Interdire', "Empêcher l'ennemi d'accéder à une zone, de la traverser ou de l'utiliser.", 'Action défensive, appui et soutien', ''],
+  ['Appuyer', 'Fournir un appui de feu ou logistique / de sécurisation aux unités engagées.', 'Action défensive, appui et soutien', 'soutenir'],
+  ['Rompre le contact', "Se désengager de l'ennemi de manière ordonnée et protégée.", 'Action défensive, appui et soutien', ''],
+];
+
+const ch = (k, l, opts, o = {}) => ({ k, l, type: 'choice', opts, ...o });
+const ln = (k, l, o = {}) => ({ k, l, type: 'line', ...o });
+const tx = (k, l, o = {}) => ({ k, l, ...o });
+const g = (t) => ({ g: t });
+
+export const ZMSPCP = [['z', 'Zone'], ['m', 'Mission'], ['s', 'Secteur'], ['p', 'Point particulier'], ['c', 'Conduite à tenir'], ['pc', 'Place du chef']];
+export const MOICP = [['m', 'Mission'], ['o', 'Objectif'], ['i', 'Itinéraire'], ['c', 'Conduite à tenir'], ['pc', 'Place du chef']];
+
+export const STEPS_OPO = [
+  { k: 'SP', t: 'Situation particulière', sub: 'et articulation', fields: [
+    tx('sp_txt', 'Situation particulière', { ph: 'Le régiment devrait être opposé à (nature, volume) ayant pour objectif / but… à compter de…' }),
+    tx('sp_event', 'Éventuellement', { ph: "Action off : le gros pourrait être précédé de… / Action déf : l'ENI aurait couvert son dispositif par…" }),
+    tx('articulation', 'Articulation (qui commande quoi)', { ph: 'Par échelon ou par élément. Ex. : élément de destruction G1 + 1 pièce Eryx…' })] },
+  { k: '1A', t: 'Situation — ennemi', fields: [
+    tx('eni_cie', 'Face à la compagnie', { ph: 'Nature / volume / attitude / objectif / horaires' }),
+    tx('eni_sec', 'Face à la section, globalement', { ph: 'Nature / volume / attitude / objectif / horaires' }),
+    tx('eni_imm', 'ENI immédiat', { ph: 'Nature / volume / attitude / objectif / horaires / lieu' }),
+    tx('eni_ult', 'ENI ultérieur', { ph: 'Ultérieurement, la section serait opposée à…' }),
+    tx('eni_but', 'Face à notre action, cherchant à / visant à', { ph: "Objectif ennemi ou effet à obtenir (reprendre celui du CDU)" }),
+    tx('eni_h1', 'Cet ENI pourrait — H1 (la plus contraignante)'),
+    tx('eni_h2', 'H2'),
+    tx('eni_fut', 'ENI futur (éventuellement)', { ph: "Heure d'engagement, nature, volume, attitude" }),
+    g('Menaces particulières'),
+    tx('men_3d', '3e dimension (où et quand)', { ph: 'Hélico / aviation / OAP / OHP' }),
+    tx('men_nbc', 'NBC / ART / guerre électronique'),
+    tx('men_autres', 'Autres', { ph: 'Milices…' })] },
+  { k: '1B', t: 'Situation — amis', sub: 'et renforcements', fields: [
+    tx('ami_sgtia', 'Mission du SGTIA (compagnie)', { ph: 'Agissant dans le cadre du GTIA, le sous-groupement a reçu pour mission de…' }),
+    { special: 'sections', l: 'Autres sections' },
+    g('Renforcements'),
+    ln('renf_bl', 'Blindés'), ln('renf_gen', 'Génie'), ln('renf_ac', 'Antichar'), ln('renf_mort', 'Mortier 81'), ln('renf_sante', 'Santé')] },
+  { k: '1D', t: 'Évaluation et environnement', fields: [
+    tx('eval_cdu', 'Évaluation de la situation par le CDU'),
+    g('Environnement'),
+    ch('popu', 'Population', ['Neutre', 'Favorable', 'Hostile', 'Évacuée', 'En fuite', 'Armée']),
+    ln('popu_txt', 'Précisions sur la population'),
+    tx('meteo', 'Météo'),
+    ln('sup_air', 'Supériorité aérienne'),
+    ch('chim', 'Arme chimique', ['Employée', 'Emploi probable', 'Néant']),
+    ch('mines', 'Mines', ['Présence', 'Absence']),
+    ln('mines_type', 'Type de mines'),
+    tx('ressort', 'Ressortissants', { ph: 'Nature, volume, attitude' }),
+    tx('media', 'Médias', { ph: 'Type, orientation, neutralité, fiabilité' })] },
+  { k: '2', t: 'Mission — but', fields: [
+    tx('but', 'En vue de (« je veux » ou esprit de l\'action du CDU)'),
+    { special: 'mission', k: 'mission', l: 'Mission de la section' },
+    tx('mission_txt', 'Mission de la section, citée intégralement')] },
+  { k: '3A', t: 'Idée de manœuvre', fields: [
+    tx('effet', 'Je veux — effet majeur', { ph: "Réaliser tel effet sur l'ENI, dans telle zone, pendant tels délais, par tel procédé" }),
+    tx('pourcela', 'Pour cela', { ph: 'Actions des éléments extérieurs à la section (profitant des tirs mortier, couvert par…)' }),
+    tx('t0', 'Temps préliminaire (éventuellement)'),
+    tx('t1', 'Dans un 1er temps (prépare l\'effet majeur)'),
+    tx('t2', 'Dans un 2e temps (réalise l\'effet majeur)'),
+    tx('t3', 'Dans un 3e temps (exploite l\'effet majeur)'),
+    tx('emd', 'En mesure de')] },
+  { k: '3B', t: 'Missions des subordonnés', sub: 'pour le temps 1', fields: [
+    tx('soa', "Sous-officier adjoint (toujours en premier)"),
+    { special: 'groupes', l: 'Groupes de combat' },
+    tx('grp_renf', 'Groupe en renforcement / autres éléments', { ph: 'Ex. : groupe Eryx…' })] },
+  { k: '3C', t: 'Missions aux appuis', fields: [
+    tx('app_gen', 'Génie', { ph: "Procédé d'exécution et intention ; groupe de protection" }),
+    tx('app_ac', 'Groupe AC Milan'), tx('app_mort', 'Groupe mortier', { ph: 'Mission, zone d\'installation, délais' }),
+    tx('app_san', 'Élément sanitaire'), tx('app_autres', 'Autres')] },
+  { k: '3D', t: 'Coordination', sub: '1 / 2', fields: [
+    tx('bapteme', 'Baptême terrain'),
+    tx('lima', 'Lignes de coordination', { ph: 'Lima… horaire… CR / franchissement sur ordre…' }),
+    tx('lim_sec', 'Limites entre les sections'), tx('lim_grp', 'Limites entre les groupes'),
+    tx('mots', 'Mots codés'),
+    tx('coord_gen', 'Génie', { ph: "Plans d'obstacles, mines autorisées / interdites, itinéraires de manœuvre" }),
+    g('Gestion du feu'),
+    tx('feu_plan', 'Plan de feux'), ln('feu_ouv', 'Ouverture du feu (sur ordre, à l\'initiative, code)'), ln('feu_ligne', "Ligne d'ouverture du feu"),
+    tx('feu_zone', 'Zones de concentration des feux directs et indirects'),
+    ch('latta', 'LATTA', ['Riposte', 'Interdit'])] },
+  { k: '3D+', t: 'Coordination', sub: '2 / 2', fields: [
+    ch('nbc', 'Niveau NBC', ['1', '2', '3', '4', '4 bis']), ln('nbc_txt', 'Mesures de détection et de contrôle'),
+    ln('alerte', "Alerte — signal de reconnaissance et d'identification"),
+    g('Repli'),
+    ch('repli', 'Repli', ["Dans l'ordre", "À l'initiative"]),
+    ln('repli_iti', 'Itinéraire de repli'), ln('repli_pr', 'Point de regroupement'), ln('repli_sig', 'Signal de reconnaissance'),
+    tx('repli_cat', 'Conduite à tenir si ENI à proximité'),
+    g('Conduites à tenir diverses'),
+    tx('cat_pri', 'Prisonniers, blessés ennemis'), tx('cat_pop', 'Ressortissants, population civile'),
+    tx('cat_evac', 'Regroupement, évacuation, consignes particulières'), ln('cat_media', 'Médias'), ln('cat_dih', 'Rappels sur le DIH'), ln('cat_tenue', 'Tenue (effets de protection)'),
+    g('Horaires'),
+    tx('horaires', 'Départ / installation / mise en place pour…')] },
+  { k: '4', t: 'Logistique', fields: [
+    ln('conso_cr', 'CR des % consommés'), ln('conso_dem', 'Demande de ravitaillement à … % consommés'),
+    g('Ravitaillement'),
+    ln('rav_vivres', 'Vivres et eau (CR conso à, lieu, horaire)'), ln('rav_carb', 'Carburant (CR conso à, lieu, horaire)'), ln('rav_mun', 'Munitions (CR conso à, lieu, horaire)'),
+    g('MEC'),
+    ln('mec_dep', 'Modalités de dépannage'), ln('mec_destr', 'Ordres pour les destructions de matériels'),
+    g('EVASAN'),
+    ln('evasan_reg', 'Regroupement (à charge de, à partir de)'), ln('evasan_ram', 'Ramassage (à charge de, à partir de)'),
+    g('Position du TC1'),
+    ln('tc1_1', 'TC1 — 1 (lieu, horaire)'), ln('tc1_2', 'TC1 — 2'), ln('tc1_3', 'TC1 — 3'), ln('tc1_4', 'TC1 — 4')] },
+  { k: '5', t: 'Commandement, liaisons', fields: [
+    tx('place_chefs', 'Place des chefs (CDU, OA, CDS, SOA)'), ln('remplacement', 'Ordre de remplacement'),
+    g('Radio'),
+    ch('radio', 'Régime', ['Silence', 'Discrétion', 'Liberté', 'Vacations']),
+    ln('evf', 'Réseaux (principal, secondaire)'), ln('freq1', 'Fréquence 1'), ln('freq2', 'Fréquence 2'), ln('canal', 'Canal PRI'), ln('bascule', 'Bascule'),
+    g('Indicatifs'),
+    tx('indicatifs', 'Réseau interne section')] },
+  { k: '6', t: 'Observations', sub: 'et croquis', fields: [tx('obs', 'Observations / croquis')] },
+  { k: '✓', t: 'Relecture', recap: true },
+];
+
+// Ce que voient les CDG de la section (« Temps 1 ») : parties 1 et 2, effet majeur, temps 1, carte.
+export const T1_STEPS = ['1A', '1B', '1D', '2'];
+export const T1_KEYS = ['effet', 't1'];
+
+export const EXEMPLE_OPO = {
+  sp_txt: "Le régiment devrait être opposé à des milices armées (volume compagnie) cherchant à contrôler les points d'eau et les fermes de la vallée de la Noue à compter de J.",
+  sp_event: "L'ENI aurait couvert son dispositif par des éléments légers en pick-up sur la D12, à environ 2 km de son dispositif principal.",
+  articulation: "Élément de surveillance : G11 (Cote 182), G12 (face à Valmont).\nÉlément d'appui / réserve : G13 + pièce Eryx, lisière sud du Bois de la Garenne.",
+  eni_cie: 'Compagnie de miliciens, armement léger, quelques ML et lance-roquettes, défensive autour des fermes, renforçable par la D12.',
+  eni_sec: 'Section de miliciens répartie entre la Ferme des Aulnes et La Ferté-Basse.',
+  eni_imm: 'Groupe de miliciens (8 à 10 pax, 1 ML) installé à la Ferme des Aulnes depuis ce matin, mobile en pick-up sur la D12.',
+  eni_ult: "Ultérieurement, la section serait opposée à un groupe de renfort venant de La Ferté-Basse par la D12 (délai 30 min).",
+  eni_but: 'Face à notre action, cherchant à conserver le contrôle de la ferme et de la D12.',
+  eni_h1: 'H1 : renforcer la Ferme des Aulnes par la D12 depuis La Ferté-Basse, en pick-up, et nous fixer par le feu depuis la ferme.',
+  eni_h2: "H2 : se replier de la ferme vers La Ferté-Basse par le Ruisseau de la Noue, en couvrant son repli par le feu du ML.",
+  eni_fut: '',
+  men_3d: 'Drones de reconnaissance commerciaux possibles de jour.',
+  men_nbc: 'Néant.',
+  men_autres: 'Milices : port de tenues civiles, difficulté d\'identification.',
+  ami_sgtia: "Agissant dans le cadre du GTIA, le sous-groupement a reçu pour mission de surveiller la vallée de la Noue entre Valmont et La Ferté-Basse afin de renseigner le GTIA, en mesure d'interdire la D12.",
+  sections: {
+    20: { mission: 'Tenir Valmont', deb: 'Lisière est de Valmont', fin: 'Valmont' },
+    30: { mission: 'Interdire la D12 au sud de La Ferté-Basse', deb: 'Bois Noir', fin: 'Sud de La Ferté-Basse' },
+    40: { mission: 'Réserve de la compagnie', deb: 'Nord du Bois de la Garenne', fin: 'Nord du Bois de la Garenne' },
+  },
+  renf_bl: 'Néant', renf_gen: 'Néant', renf_ac: '1 pièce Eryx', renf_mort: 'Néant', renf_sante: '1 auxiliaire sanitaire',
+  eval_cdu: "La Ferme des Aulnes et la D12 sont la clé du secteur : les voir sans être vu permet d'anticiper tout renfort ennemi.",
+  popu: 'Neutre', popu_txt: 'Valmont habité (≈ 200 hab.), circulation agricole sur la D12.',
+  meteo: 'Ciel couvert, visibilité 3 km, pluie faible en fin de journée. Coucher du soleil 17 h 02.',
+  sup_air: 'Amie', chim: 'Néant', mines: 'Absence', mines_type: '',
+  ressort: 'Néant', media: 'Presse locale possible à Valmont.',
+  but: "En vue de permettre au sous-groupement de renseigner le GTIA sur toute activité ennemie dans la vallée de la Noue.",
+  mission: 'Surveiller',
+  mission_txt: "Surveiller depuis la lisière sud du Bois de la Garenne la Ferme des Aulnes et la D12 entre Valmont et La Ferté-Basse, à partir de H, afin de renseigner la compagnie, en mesure d'interdire la D12 au Carrefour de la Croix.",
+  effet: "Je veux voir sans être vu la Ferme des Aulnes et la D12 jusqu'à H+6, pour renseigner la compagnie avant toute arrivée de renfort ennemi.",
+  pourcela: 'Couvert à l\'ouest par la section 20 à Valmont et au sud par la section 30.',
+  t0: '',
+  t1: "Dans un 1er temps, je m'installe en lisière sud du Bois de la Garenne : G11 sur la Cote 182 face à la ferme, G12 face à Valmont et au Carrefour de la Croix, G13 en appui en lisière.",
+  t2: "Dans un 2e temps, je surveille et rends compte de toute activité ennemie sur la ferme et la D12.",
+  t3: "Dans un 3e temps, sur ordre, j'interdis la D12 au Carrefour de la Croix avec G12 et G13.",
+  emd: "En mesure d'interdire la D12 au Carrefour de la Croix.",
+  soa: "SOA : met en place le point de regroupement des blessés en lisière sud du Bois de la Garenne, assure la liaison avec le TC1.",
+  grp: {
+    11: { verbe: 'Surveiller', mode: 'zmspcp', z: 'Cote 182', m: 'Surveiller la Ferme des Aulnes et la D12 vers La Ferté-Basse', s: 'De la Ferme des Aulnes à La Ferté-Basse', p: 'Pick-up sur la D12', c: 'CR immédiat de tout contact, ouverture du feu en légitime défense', pc: 'Avec l\'équipe A' },
+    12: { verbe: 'Surveiller', mode: 'zmspcp', z: 'Lisière sud-ouest du Bois de la Garenne', m: 'Surveiller le Carrefour de la Croix et la D12 vers Valmont', s: 'Du Carrefour de la Croix à Valmont', p: 'Ruisseau de la Noue', c: 'CR immédiat, ne pas se dévoiler', pc: 'Au centre du dispositif' },
+    13: { verbe: 'Appuyer', mode: 'zmspcp', z: 'Lisière sud du Bois de la Garenne', m: 'Appuyer G11 et G12 par le feu, en mesure d\'interdire la D12', s: 'Carrefour de la Croix — Ferme des Aulnes', p: 'Pièce Eryx', c: 'Ouverture du feu sur ordre', pc: 'Avec la pièce Eryx' },
+    14: { verbe: '', mode: 'ne' },
+  },
+  grp_renf: 'Pièce Eryx : avec G13, secteur D12.',
+  app_gen: '', app_ac: 'Pièce Eryx rattachée au G13.', app_mort: '', app_san: 'Auxiliaire sanitaire avec le SOA au point de regroupement.', app_autres: '',
+  bapteme: 'Point A : Ferme des Aulnes. Point B : Carrefour de la Croix. Point C : Cote 182.',
+  lima: 'Lima Rouge : Ruisseau de la Noue. Lima Bleue : D12.',
+  lim_sec: 'Avec S20 : chemin Valmont — Bois de la Garenne.', lim_grp: 'G11 / G12 : chemin du Carrefour de la Croix à la Cote 182.',
+  mots: 'BRAVO : installation terminée. TANGO : contact ENI.', coord_gen: 'Néant',
+  feu_plan: '', feu_ouv: 'Sur ordre, légitime défense à l\'initiative', feu_ligne: 'Lima Bleue (D12)', feu_zone: 'Carrefour de la Croix', latta: 'Riposte',
+  nbc: '1', nbc_txt: '', alerte: 'Signal convenu : fusée verte.',
+  repli: "Dans l'ordre", repli_iti: 'Lisière sud puis nord du Bois de la Garenne', repli_pr: 'Nord du Bois de la Garenne', repli_sig: 'Fusée rouge', repli_cat: 'Décrocher par bonds, appui de G13.',
+  cat_pri: 'Regroupés au PC section, évacués vers le TC1.', cat_pop: 'Pas de contact sans ordre.', cat_evac: '', cat_media: 'Renvoyer vers le CDU.', cat_dih: 'Rappel des règles de traitement des prisonniers.', cat_tenue: 'Gilets pare-balles portés.',
+  horaires: 'Départ H-1, installation terminée à H.',
+  conso_cr: 'Toutes les 6 h', conso_dem: '50 %',
+  rav_vivres: 'CR conso à 50 %, TC1, J+1 06 h', rav_carb: 'Néant', rav_mun: 'CR conso à 30 %, TC1, sur demande',
+  mec_dep: 'Néant', mec_destr: 'Sur ordre du CDU',
+  evasan_reg: 'Lisière sud du Bois de la Garenne, à charge du SOA, à partir de H', evasan_ram: 'Par les groupes jusqu\'au point de regroupement',
+  tc1_1: 'Nord du Bois de la Garenne, H', tc1_2: '', tc1_3: '', tc1_4: '',
+  place_chefs: 'CDU : nord du Bois de la Garenne. CDS : Cote 182. SOA : point de regroupement des blessés.', remplacement: 'SOA, puis chef du G11',
+  radio: 'Discrétion', evf: 'Réseau section (principal), réseau compagnie (secondaire)', freq1: '', freq2: '', canal: '', bascule: '',
+  indicatifs: 'Section : Bravo. G11 : Bravo 1. G12 : Bravo 2. G13 : Bravo 3. SOA : Bravo 0.',
+  obs: '',
+};

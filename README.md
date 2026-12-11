@@ -2,7 +2,7 @@
 
 Application web (mobile d'abord) pour rédiger les ordres du chef et visualiser la manœuvre en symbologie OTAN APP-6.
 
-**V2** : sessions mission partagées par code au sein d'une unité constituée (CDU, CDS, CDG), consultation des ordres selon la hiérarchie, enchaînement des missions. Rédaction du chef de groupe (cadre d'ordre SMEPP), carte IGN Géoplateforme, placement guidé des symboles, mémo et notes. Mode jour / nuit.
+**V3** : échelon chef de section (OPO CDS, carte de la section au temps 1, extrait « Temps 1 » pour les CDG). Depuis la V2 : sessions mission partagées par code au sein d'une unité constituée (CDU, CDS, CDG), consultation des ordres selon la hiérarchie, enchaînement des missions. Rédaction du chef de groupe (cadre d'ordre SMEPP), carte IGN Géoplateforme, placement guidé des symboles, mémo et notes. Mode jour / nuit.
 
 > Usage avec des ordres **fictifs** uniquement tant que l'emploi n'a pas été validé par la chaîne SSI.
 
@@ -17,7 +17,7 @@ Application web (mobile d'abord) pour rédiger les ordres du chef et visualiser 
 
 ### 1. Supabase
 
-1. **SQL Editor > New query** : exécuter, dans l'ordre et une seule fois chacun, `supabase/migrations/0001_init.sql` puis `supabase/migrations/0002_v2_sessions.sql` (coller, puis **Run**). Le second **efface les comptes et missions V1**.
+1. **SQL Editor > New query** : exécuter, dans l'ordre et une seule fois chacun, `supabase/migrations/0001_init.sql`, `0002_v2_sessions.sql` puis `0003_v3_cds.sql` (coller, puis **Run**). Le 0002 **efface les comptes et missions V1** ; le 0003 supprime les cartes des CDG.
 2. **Authentication > Sign In / Providers > Email** : désactiver **Confirm email** (les comptes sont créés avec un identifiant, sans vraie adresse mail), puis enregistrer.
 3. **Project Settings > API Keys** : noter l'**URL du projet** et la **clé publishable** (ou « anon »).
 

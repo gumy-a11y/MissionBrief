@@ -7,8 +7,8 @@ Journal des fonctionnalités par version. Mis à jour à chaque évolution.
 | V0 | 08/12/2026 | Prototype (aperçu Claude) | Parcours CDG complet sur carte fictive, pour itérer |
 | V1 | 08/12/2026 | Remplacée par la V2 | Comptes, SMEPP CDG, carte IGN, placement guidé, fiche mission |
 | V2 | 10/12/2026 | En ligne | Sessions mission partagées par code (CDU-CDS-CDG), nouvelle navigation, nouveau design |
-| V2.1 | 10/12/2026 | **En ligne** | Changement de rôle dans une session ouverte |
-| V3 | — | En préparation | Considérations métier, échelon CDS : OPO CDS, temps de la manœuvre, carte du CDS |
+| V2.1 | 10/12/2026 | En ligne | Changement de rôle dans une session ouverte |
+| V3 | 11/12/2026 | **En ligne** | Échelon CDS : OPO CDS, carte de la section (temps 1), extrait « Temps 1 » pour les CDG ; suppression de la carte du CDG |
 | V4 | — | À venir | OPO CDU ; partage d'un baptême terrain, export PDF (à étudier) |
 
 ---
@@ -23,6 +23,64 @@ Journal des fonctionnalités par version. Mis à jour à chaque évolution.
 - **Cartographie** : fond IGN Géoplateforme (Plan IGN, photographies aériennes), recherche de lieux IGN ; repli sur une carte d'exercice fictive si l'IGN est inaccessible.
 - **Symbologie** : OTAN APP-6 (bibliothèque milsymbol).
 - **Données** : usage avec des ordres **fictifs** uniquement tant que la chaîne SSI n'a pas validé l'emploi.
+
+---
+
+## V3 — Échelon chef de section (11/12/2026)
+
+### OPO du chef de section
+Le CDS rédige désormais son ordre dans l'onglet « Ma mission » (le CDG garde le SMEPP). Un écran par bloc, barre de progression défilante : SP · 1A · 1B · 1D · 2 · 3A · 3B · 3C · 3D · 3D+ · 4 · 5 · 6 · ✓.
+
+| Écran | Contenu |
+|---|---|
+| SP | Situation particulière, éventuellement, articulation |
+| 1A | ENI : face à la compagnie, face à la section, ENI immédiat, ENI ultérieur, « face à notre action, cherchant à », H1, H2, ENI futur ; menaces particulières (3D, NBC/ART/GE, autres) |
+| 1B | Mission du SGTIA ; **autres sections** (un bloc par section de la compagnie : mission, position en début et en fin d'action) ; renforcements |
+| 1D | Évaluation de la situation par le CDU ; environnement (population, météo, supériorité aérienne, arme chimique, mines, ressortissants, médias) |
+| 2 | En vue de ; **mission de la section** (liste avec recherche) ; mission citée intégralement |
+| 3A | Idée de manœuvre : je veux (effet majeur), pour cela, temps préliminaire, 1er, 2e et 3e temps, en mesure de |
+| 3B | Missions des subordonnés pour le temps 1 : SOA, puis **un bloc par groupe de la section** (mission du groupe, format ZMSPCP, MOICP ou non engagé, un champ par lettre), groupe en renforcement |
+| 3C | Missions aux appuis : génie, AC Milan, mortier, élément sanitaire, autres |
+| 3D | Coordination : baptême terrain, lignes de coordination, limites, mots codés, génie, gestion du feu (LATTA) |
+| 3D+ | NBC, alerte-identification, repli, conduites à tenir diverses, horaires |
+| 4 | Logistique : consommation, ravitaillement, MEC, EVASAN, positions du TC1 |
+| 5 | Commandement et liaisons : place des chefs, ordre de remplacement, radio (régime, réseaux, fréquences), indicatifs |
+| 6 | Observations et croquis |
+| ✓ | Relecture : ordre mis en forme, nombre de champs non renseignés par rubrique, « Ouvrir la carte », « Enregistrer la mission » |
+
+- **Listes fermées sur boutons** : population, arme chimique, mines, LATTA, niveau NBC, repli, régime radio.
+- **Formats de mission des groupes** : ZMSPCP (mission statique) = Zone, Mission, Secteur, Point particulier, Conduite à tenir, Place du chef ; MOICP (mission dynamique) = Mission, Objectif, Itinéraire, Conduite à tenir, Place du chef.
+- **Missions de la section** (12, en trois familles) : Éclairer, Reconnaître, Surveiller, Couvrir, Guider ; S'emparer de, Fixer, Détruire ; Tenir, Interdire, Appuyer, Rompre le contact. La recherche reconnaît aussi les synonymes (flanc-garder, neutraliser, défendre, soutenir).
+- **Exemple fictif** OPO CDS (section 10), cohérent avec l'exemple CDG (même terrain, même ennemi ; le groupe 11 surveille depuis la Cote 182).
+- **Mémo** (ordre enregistré) : carte, effet majeur, temps 1, missions des groupes, coordination, liaisons, EVASAN, repli, horaires ; « Ordre complet » dépliable ; « Copier » (résumé texte).
+- **Subsidiarité** : l'ordre du CDS ne pré-remplit pas celui du CDG.
+
+### Carte de la section (temps 1)
+Une seule carte, celle du temps 1. Placement guidé dans l'ordre : ENI immédiat, ENI ultérieur, H1 (flèche rouge pointillée), position de la section puis les points de sa mission, chaque groupe (position puis points de sa mission), autres sections (début et fin d'action, reliés par une flèche), lignes de coordination (Lima, plusieurs possibles), point EVASAN, renforts (plusieurs, nommés), place du CDS.
+
+Graphismes de mission OTAN (lettres APP-6) : s'emparer de (flèche courbe, S), fixer (flèche à zigzag, F), détruire (croix, D), tenir (arc autour du point, R), interdire (barre en T, B), appuyer (base et deux flèches, SBF), couvrir (deux flèches vers la menace, C) ; secteurs pour surveiller et défendre ; axes pour éclairer, reconnaître, guider, soutenir et rompre le contact. ENI sans indication d'échelon ; chef de section en symbole de PC.
+
+Outils libres adaptés : groupe, section, chef de section, équipe / renfort, ENI, objectif, secteur, axe, limite, Lima, fuseau, point.
+
+### Chef de groupe
+- **Plus de carte tactique à réaliser.** Les cartes CDG existantes ont été supprimées.
+- L'onglet « Carte » affiche la **carte du temps 1 de son CDS** avec l'extrait de l'OPO.
+- **Extrait « Temps 1 »** visible par les CDG de la section : parties 1 (situation) et 2 (mission – but), effet majeur, 1er temps, carte de la section. Le reste de l'OPO (2e et 3e temps, missions des groupes, coordination, logistique…) n'est pas transmis : la base ne renvoie que ces champs.
+- Accès : onglet « Carte », menu ☰ › Les ordres (« Section 10 · Temps 1 »), Backlog.
+
+### Règles de consultation (V3)
+
+| Rôle | Peut consulter |
+|---|---|
+| CDU | Tous les ordres enregistrés de la session (OPO complets et SMEPP) |
+| CDS | Les SMEPP des groupes de sa section ; les OPO des autres CDS |
+| CDG | Le Temps 1 de son CDS (extrait) ; les SMEPP des autres groupes de sa section |
+
+### CDU
+Toujours en consultation seule ; son cadre d'ordre arrive en V4 (création d'ordre refusée par la base en attendant).
+
+### Données
+Script `supabase/migrations/0003_v3_cds.sql` : suppression des cartes CDG, cadre d'ordre attribué selon le rôle (SMEPP / OPO_CDS), fonction d'extrait « Temps 1 ».
 
 ---
 
@@ -116,14 +174,16 @@ Prototype interactif publié dans Claude : mêmes écrans que la V1, comptes de 
 
 | # | Fonctionnalité | Version | Statut |
 |---|---|---|---|
-| 1 | Cadre d'ordre **OPO CDS**, avec les temps de la manœuvre (trame et missions de la section reçues le 11/12) | V3 | En préparation |
+| 1 | Cadre d'ordre **OPO CDS**, avec les temps de la manœuvre | V3 | **Réalisé** (11/12) |
 | 1 ter | Cadre d'ordre **OPO CDU** | V4 | À faire (reporté de la V3 le 11/12) |
-| 1 quater | **Carte du CDS** : ses groupes, les autres sections, ENI initial et, le cas échéant, secondaire ; graphismes tactiques OTAN adaptés à sa mission et à celles de ses groupes | V3 | En préparation |
-| 1 bis | **Exemple fictif pour chaque cadre d'ordre** (bouton « Remplir avec l'exemple fictif »), sur le modèle du SMEPP : un exemple OPO CDS (V3) puis OPO CDU (V4), cohérents entre eux et avec l'exemple CDG (même terrain, même ennemi) | V3 / V4 | À faire |
-| 2 | **Temps 1** : les CDG consultent le Temps 1 (et la carte) de leur CDS (V3) ; le CDS consulte le Temps 1 du CDU (V4) | V3 / V4 | À faire |
-| 3 | **Suppression de la carte du CDG** (échelon non pertinent) au profit de la carte du Temps 1 du CDS | V3 | À faire |
-| 4 | Modification d'un symbole déjà posé sur la carte (déplacer, éditer) | V3 | À faire |
-| 5 | Photos dans les notes | V3 | À faire |
+| 1 quater | **Carte du CDS** (temps 1) avec graphismes de mission OTAN | V3 | **Réalisé** (11/12) |
+| 1 quinquies | Formats de mission **ZMSOCC, ESMOF, CALI** (groupes Eryx, AC Milan) | — | À faire plus tard |
+| 1 sexies | Libellés des graphismes de mission en français plutôt qu'en lettres APP-6 (S, F, D, R, B, SBF, C), si souhaité | — | À décider |
+| 1 bis | **Exemple fictif pour chaque cadre d'ordre** : OPO CDS réalisé en V3 ; OPO CDU en V4 | V3 / V4 | Partiel |
+| 2 | **Temps 1** : les CDG consultent le Temps 1 (et la carte) de leur CDS — réalisé en V3 ; le CDS consulte le Temps 1 du CDU — V4 | V3 / V4 | Partiel |
+| 3 | **Suppression de la carte du CDG** au profit de la carte du Temps 1 du CDS | V3 | **Réalisé** (11/12) |
+| 4 | Modification d'un symbole déjà posé sur la carte (déplacer, éditer) | V3 | À faire (non traité dans cette livraison) |
+| 5 | Photos dans les notes | V3 | À faire (non traité dans cette livraison) |
 | 6 | Partage d'un **baptême terrain** (étude de cohérence) | V4 | À étudier |
 | 7 | **Export PDF** de la mission | V4 | À étudier |
 | 8 | Fonctionnement hors réseau | — | Reporté |

@@ -19,6 +19,7 @@ const CODES = {
   ROLE_INVALIDE: 'Rôle ou numéro invalide.',
   NON_MEMBRE: "Vous n'êtes pas membre de cette session.",
   NON_CONNECTE: 'Vous devez être connecté.',
+  CADRE_INDISPONIBLE: "Le cadre d'ordre du CDU arrive en V4.",
 };
 
 function frError(e) {
@@ -80,5 +81,6 @@ export const listMissions = async (sessionId) =>
 export const getMission = async (id) => ok(await sb.from('missions').select('*').eq('id', id).maybeSingle());
 export const createMission = async (sessionId) =>
   ok(await sb.from('missions').insert({ session_id: sessionId }).select('*').single());
+export const temps1Section = async (sessionId) => ok(await sb.rpc('temps1_section', { p_session: sessionId })) || [];
 export async function updateMission(id, patch) { ok(await sb.from('missions').update(patch).eq('id', id)); }
 export async function deleteMission(id) { ok(await sb.from('missions').delete().eq('id', id)); }

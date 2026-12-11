@@ -1,9 +1,9 @@
 import L from 'leaflet';
 import { $, $$, esc, norm } from './util.js';
 import { S, hooks } from './state.js';
-import { GAZ, CENTER } from './data.js';
+import { GAZ, CENTER, SECTIONS, groupsOf } from './data.js';
 import { probeIGN, isIGN, ignPlan, ignOrtho, buildTerrain } from './terrain.js';
-import { layerFor, elName, bearing } from './symbols.js';
+import { layerFor, elName, bearing, dest } from './symbols.js';
 
 /* ======================================================================
    Onglet « Carte » : zone de manœuvre, placement guidé, outils libres
@@ -101,8 +101,8 @@ function drawEls() {
 }
 
 /* ---------- Outils libres ---------- */
-const TOOLS = [['eq', 'Équipe amie', 'Éq. A'], ['gr', 'Groupe ami', 'Gr 1'], ['chef', 'Chef', ''], ['adj', 'Adjoint', ''], ['eni', 'ENI', 'ENI'], ['obj', 'Objectif', '1'], ['sect', 'Secteur', 'Secteur'], ['axe', 'Axe', 'Axe'], ['lim', 'Limite', 'Limite'], ['fus', 'Fuseau ami', 'Gr 2'], ['pt', 'Point', 'EVASAN']];
-const HINT = { sect: 'Touchez la position, puis un point dans la direction surveillée.', axe: 'Touchez les points successifs, puis « Terminer ».', lim: 'Touchez les points successifs, puis « Terminer ».', fus: "Touchez les sommets du fuseau de l'unité amie (3 points minimum), nommez-la, puis « Terminer »." };
+const TOOLS = [['gr', 'Groupe ami', 'Gr 11'], ['sec', 'Section amie', 'S 20'], ['cds', 'Chef de section', ''], ['eq', 'Équipe / renfort', 'Eryx'], ['eni', 'ENI', 'ENI'], ['obj', 'Objectif', '1'], ['sect', 'Secteur', 'Secteur'], ['axe', 'Axe', 'Axe'], ['lim', 'Limite', 'Limite'], ['lima', 'Lima', 'Rouge'], ['fus', 'Fuseau ami', 'Gr 12'], ['pt', 'Point', 'EVASAN']];
+const HINT = { sect: 'Touchez la position, puis un point dans la direction surveillée.', axe: 'Touchez les points successifs, puis « Terminer ».', lim: 'Touchez les points successifs, puis « Terminer ».', lima: 'Touchez les points successifs de la ligne, puis « Terminer ».', fus: "Touchez les sommets du fuseau de l'unité amie (3 points minimum), nommez-la, puis « Terminer »." };
 function closeManual() { const m = $('#manual'); if (!m) return; m.classList.add('hide'); $('#mtools').setAttribute('aria-pressed', 'false'); tool = null; tmpPts = []; tmpLayer && tmpLayer.clearLayers(); $('#map').classList.remove('pick'); }
 function openManual() {
   $('#manual').classList.remove('hide'); $('#mtools').setAttribute('aria-pressed', 'true'); const pal = $('#pal');
@@ -110,7 +110,7 @@ function openManual() {
   pal.onclick = (e) => {
     const b = e.target.closest('[data-t]'); if (!b) return; tool = tool === b.dataset.t ? null : b.dataset.t; tmpPts = []; tmpLayer.clearLayers();
     const t = TOOLS.find((x) => x[0] === tool); $('#plbl').value = t ? t[2] : ''; $$('#pal button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.t === tool));
-    $('#pend').classList.toggle('hide', !(tool === 'axe' || tool === 'lim' || tool === 'fus'));
+    $('#pend').classList.toggle('hide', !['axe', 'lim', 'lima', 'fus'].includes(tool));
     $('#phint').textContent = tool ? (HINT[tool] || "Touchez la carte pour placer l'élément.") : 'Choisissez un élément à placer.';
     $('#map').classList.toggle('pick', !!tool);
   };
@@ -119,10 +119,11 @@ function openManual() {
 function onMapClick(ev) {
   if (phase !== 'manoeuvre') return; if (G) { guideClick(ev); return; } if (!tool) return;
   const c = [+ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6)], lb = $('#plbl').value.trim(); let e = null;
-  if (tool === 'eq') e = { kind: 'unit', side: 'ami', echelon: 'equipe', label: lb };
+  if (tool === 'eq') e = { kind: 'unit', side: 'ami', echelon: 'aucun', label: lb };
   else if (tool === 'gr') e = { kind: 'unit', side: 'ami', echelon: 'groupe', label: lb };
-  else if (tool === 'eni') e = { kind: 'unit', side: 'eni', echelon: 'groupe', label: lb };
-  else if (tool === 'chef') e = { kind: 'chef', role: 'chef' }; else if (tool === 'adj') e = { kind: 'chef', role: 'adjoint' };
+  else if (tool === 'eni') e = { kind: 'unit', side: 'eni', echelon: 'aucun', label: lb };
+  else if (tool === 'sec') e = { kind: 'unit', side: 'ami', echelon: 'section', label: lb };
+  else if (tool === 'cds') e = { kind: 'chef', role: 'cds' };
   else if (tool === 'obj') e = { kind: 'objectif', label: lb }; else if (tool === 'pt') e = { kind: 'point', label: lb };
   else if (tool === 'sect') {
     tmpPts.push(c); tmpLayer.addLayer(L.circleMarker(c, { radius: 5, color: '#888' })); if (tmpPts.length < 2) return;
@@ -130,7 +131,7 @@ function onMapClick(ev) {
     S.els.push({ kind: 'secteur', label: lb, lat: a[0], lng: a[1], bearing: Math.round(bearing(a, b)), range: Math.round(d), width: 60, src: 'man' });
     tmpPts = []; tmpLayer.clearLayers(); save(); drawEls(); return;
   }
-  else if (tool === 'axe' || tool === 'lim' || tool === 'fus') {
+  else if (['axe', 'lim', 'lima', 'fus'].includes(tool)) {
     tmpPts.push(c); tmpLayer.clearLayers();
     tmpLayer.addLayer((tool === 'fus' && tmpPts.length > 2 ? L.polygon : L.polyline)(tmpPts, { color: '#888', dashArray: '4 4' }));
     tmpPts.forEach((p) => tmpLayer.addLayer(L.circleMarker(p, { radius: 4, color: '#888' }))); return;
@@ -140,41 +141,74 @@ function onMapClick(ev) {
 function finishLine() {
   const need = tool === 'fus' ? 3 : 2; if (tmpPts.length < need) { $('#phint').textContent = `Il faut au moins ${need} points.`; return; }
   if (tool === 'fus') S.els.unshift({ kind: 'fuseau', side: 'ami', label: $('#plbl').value.trim(), points: tmpPts.slice(), src: 'man' });
-  else S.els.push({ kind: tool === 'axe' ? 'axe' : 'limite', side: 'ami', label: $('#plbl').value.trim(), points: tmpPts.slice(), src: 'man' });
+  else S.els.push({ kind: tool === 'axe' ? 'axe' : tool === 'lima' ? 'lima' : 'limite', side: 'ami', label: $('#plbl').value.trim(), points: tmpPts.slice(), src: 'man' });
   tmpPts = []; tmpLayer.clearLayers(); save(); drawEls();
 }
 
-/* ---------- Placement guidé : points posés par le CDG + verbe de mission ---------- */
+/* ---------- Placement guidé du CDS : points posés + missions (section et groupes) ---------- */
 const P = (id, q, h, o = {}) => ({ id, q, h, type: 'pt', ...o }), Lg = (id, q, h, o = {}) => ({ id, q, h, type: 'line', ...o });
-const ENI_ST = P('eni', "Position de l'ennemi", "Là où l'ennemi est signalé.", { opt: 1 });
-const FIN = [{ id: 'fus', type: 'poly', opt: 1, lbl: 'Gr 2', q: 'Fuseaux des unités amies', h: "Touchez les sommets du fuseau d'une unité amie, nommez-la, puis « Terminer le fuseau ». Recommencez pour chaque unité, puis « Suivant »." },
-  P('chef', 'Place du chef de groupe', 'Votre position dans le dispositif.'), P('adj', "Place de l'adjoint", '', { opt: 1 }), P('evasan', 'Point de regroupement des blessés (EVASAN)', '', { opt: 1 })];
-const PLANS = {
-  'Éclairer': [ENI_ST, P('gr', 'Position de départ du groupe', ''), Lg('axe', "Itinéraire d'éclairage", "Touchez les points successifs de l'itinéraire, puis « Terminer la ligne »."), P('obj', 'Point à atteindre', '', { opt: 1, lbl: 'Limite' })],
-  'Reconnaître': [ENI_ST, P('gr', 'Position de départ du groupe', ''), Lg('axe', 'Itinéraire de reconnaissance', 'Points successifs, puis « Terminer la ligne ».'), P('obj', 'Point, axe ou zone à reconnaître', '', { lbl: 'RECO' })],
-  'Surveiller': [ENI_ST, P('gr', 'Position de surveillance du groupe', ''), P('cible', 'Zone ou itinéraire à surveiller', 'Touchez le centre de la zone surveillée : le secteur est tracé depuis la position du groupe.'), P('eqa', 'Position Éq. A', 'Facultatif : précise le dispositif.', { opt: 1 }), P('eqb', 'Position Éq. B', '', { opt: 1 })],
-  'Appuyer': [ENI_ST, P('gr', "Position d'appui du groupe", ''), P('cible', 'Objectif ou zone à battre par le feu', '', { lbl: '1' }), P('ami', 'Élément ami appuyé', '', { opt: 1 })],
-  'Couvrir': [ENI_ST, P('gr', 'Position du groupe', ''), P('cible', 'Direction dangereuse à couvrir', 'Touchez un point dans la direction de la menace.'), P('ami', 'Unité amie couverte', '', { opt: 1 })],
-  'Défendre': [ENI_ST, P('gr', 'Position défensive du groupe', ''), P('cible', "Direction d'attaque probable de l'ennemi", 'Le secteur de tir est tracé vers ce point.'), Lg('axe', "Axe d'effort ennemi (facultatif)", 'Points successifs, puis « Terminer la ligne ».', { opt: 1, eni: 1 })],
-  "S'emparer de": [P('gr', 'Base de départ du groupe', ''), Lg('axe', "Axe d'assaut", "Points successifs jusqu'à l'objectif, puis « Terminer la ligne »."), P('obj', 'Objectif', '', { lbl: '1' }), { ...ENI_ST, q: "Ennemi sur l'objectif ou à proximité" }, P('app', "Position d'appui (facultatif)", '', { opt: 1 })],
-  'Soutenir': [ENI_ST, P('gr', 'Position du groupe', ''), P('ami', 'Unité soutenue', ''), Lg('axe', 'Itinéraire de soutien', 'Points successifs, puis « Terminer la ligne ».', { opt: 1 })],
-  'Rompre le contact': [ENI_ST, P('gr', 'Position actuelle du groupe', ''), Lg('axe', 'Itinéraire de repli', 'Points successifs, puis « Terminer la ligne ».'), P('pr', 'Point de regroupement', '', { lbl: 'PR' })],
+const LH = 'Touchez les points successifs, puis « Terminer la ligne ».';
+// Points demandés selon la mission de la section (sec = position de la section)
+const SECTION_STEPS = {
+  'Éclairer': [Lg('sec_axe', "Itinéraire d'éclairage de la section", LH)],
+  'Reconnaître': [Lg('sec_axe', 'Itinéraire de reconnaissance', LH), P('sec_obj', 'Point ou zone à reconnaître', '', { lbl: 'RECO' })],
+  'Surveiller': [P('sec_cible', 'Zone surveillée par la section', 'Le secteur est tracé depuis la position de la section.')],
+  'Couvrir': [P('sec_cible', 'Direction de la menace à couvrir', '')],
+  'Guider': [Lg('sec_axe', "Itinéraire de guidage", LH), P('sec_ami', 'Unité guidée', '', { opt: 1 })],
+  "S'emparer de": [P('sec_obj', 'Objectif de la section', '', { lbl: '1' })],
+  'Fixer': [P('sec_cible', "Ennemi à fixer", '')],
+  'Détruire': [P('sec_cible', 'Objectif à détruire', '')],
+  'Tenir': [],
+  'Interdire': [P('sec_cible', 'Point ou axe interdit', "Touchez l'endroit où l'ennemi doit être arrêté.")],
+  'Appuyer': [P('sec_cible', 'Objectif ou zone à battre par le feu', '')],
+  'Rompre le contact': [Lg('sec_axe', 'Itinéraire de repli', LH), P('sec_pr', 'Point de regroupement', '', { lbl: 'PR' })],
 };
+// Points demandés selon la mission de chaque groupe (gN = position du groupe)
+const GROUP_STEPS = (n, v) => ({
+  'Éclairer': [Lg(`g${n}_axe`, `Gr ${n} — itinéraire d'éclairage`, LH, { opt: 1 })],
+  'Reconnaître': [Lg(`g${n}_axe`, `Gr ${n} — itinéraire de reconnaissance`, LH, { opt: 1 }), P(`g${n}_obj`, `Gr ${n} — point à reconnaître`, '', { opt: 1 })],
+  'Surveiller': [P(`g${n}_cible`, `Gr ${n} — zone surveillée`, 'Le secteur est tracé depuis la position du groupe.', { opt: 1 })],
+  'Appuyer': [P(`g${n}_cible`, `Gr ${n} — zone à battre par le feu`, '', { opt: 1 })],
+  'Couvrir': [P(`g${n}_cible`, `Gr ${n} — direction de la menace`, '', { opt: 1 })],
+  'Défendre': [P(`g${n}_cible`, `Gr ${n} — direction d'attaque probable`, '', { opt: 1 })],
+  "S'emparer de": [P(`g${n}_obj`, `Gr ${n} — objectif`, '', { opt: 1 })],
+  'Soutenir': [P(`g${n}_ami`, `Gr ${n} — unité soutenue`, '', { opt: 1 })],
+  'Rompre le contact': [Lg(`g${n}_axe`, `Gr ${n} — itinéraire de repli`, LH, { opt: 1 })],
+}[v] || []);
+function planCDS() {
+  const d = S.data, sec = S.sess.section, grp = d.grp || {}, secs = d.sections || {};
+  const plan = [P('eni_imm', 'ENI immédiat', "Position de l'ennemi immédiat."), P('eni_ult', 'ENI ultérieur', '', { opt: 1 }),
+    Lg('h1', "H1 — mode d'action ennemi le plus contraignant", LH, { opt: 1 }),
+    P('sec', d.mission === "S'emparer de" ? 'Base de départ de la section' : d.mission === 'Tenir' ? 'Point tenu par la section' : 'Position de la section', ''),
+    ...(SECTION_STEPS[d.mission] || [])];
+  groupsOf(sec).forEach((n) => {
+    const g = grp[n] || {}; if (g.mode === 'ne') return;
+    plan.push(P(`g${n}`, `Groupe ${n}${g.verbe ? ' — ' + g.verbe.toLowerCase() : ''} : position`, 'Facultatif si le groupe n\'est pas engagé.', { opt: 1 }), ...GROUP_STEPS(n, g.verbe));
+  });
+  SECTIONS.filter((n) => n !== sec).forEach((n) => {
+    const x = secs[n] || {};
+    plan.push(P(`s${n}_deb`, `Section ${n} — position en début d'action`, x.deb || '', { opt: 1 }), P(`s${n}_fin`, `Section ${n} — position en fin d'action`, x.fin || '', { opt: 1 }));
+  });
+  plan.push({ id: 'lima', type: 'line', rep: 1, opt: 1, lbl: 'Rouge', q: 'Lignes de coordination (Lima)', h: 'Tracez chaque ligne puis « Terminer la ligne » ; touchez « Suivant » quand toutes sont placées.' },
+    P('evasan', 'Point de regroupement des blessés (EVASAN)', '', { opt: 1 }),
+    { id: 'renf', type: 'pt', rep: 1, opt: 1, lbl: d.renf_ac && !/n[ée]ant/i.test(d.renf_ac) ? 'Eryx' : 'Renfort', q: 'Renforts', h: 'Nommez le renfort puis touchez sa position ; recommencez pour chacun, puis « Suivant ».' },
+    P('cds', 'Place du chef de section', ''));
+  return plan;
+}
 function startGuide() {
-  closeManual(); const m = S.data.mission; const plan = (PLANS[m] || PLANS['Surveiller']).concat(FIN);
+  closeManual(); const m = S.data.mission;
   S.els = S.els.filter((e) => e.src !== 'guide'); drawEls(); save();
-  G = { plan, i: 0, pts: {}, cur: [], m: m || 'Surveiller' }; $('#guide').classList.remove('hide'); $('#map').classList.add('pick');
-  setStatus(m ? `Placement guidé — mission « ${esc(m)} » : touchez la carte pour chaque point demandé.` : 'Aucune mission choisie : le placement guidé suit la mission « Surveiller ».');
+  G = { plan: planCDS(), i: 0, pts: {}, reps: {}, lbls: {}, cur: [] }; $('#guide').classList.remove('hide'); $('#map').classList.add('pick');
+  setStatus(m ? `Placement guidé — mission de la section « ${esc(m)} » : touchez la carte pour chaque point demandé.` : "Mission de la section non choisie (rubrique 2) : seules les positions sont demandées.");
   $('#gskip').onclick = () => nextG(); $('#gstop').onclick = () => { stopGuide(); setStatus('Placement guidé arrêté.'); };
   $('#gundo').onclick = () => { G.cur.pop(); drawTmp(); };
   $('#gend').onclick = () => {
     const st = G.plan[G.i];
-    if (st.type === 'poly') {
-      if (G.cur.length < 3) { $('#gq small').textContent = 'Il faut au moins trois points.'; return; }
-      (G.fus = G.fus || []).push({ label: $('#glbl').value.trim(), points: G.cur.slice() }); G.cur = []; buildFromGuide();
-      const n = G.fus.length; $('#glbl').value = 'Gr ' + (n + 2); $('#gq small').textContent = `${n} fuseau${n > 1 ? 'x' : ''} placé${n > 1 ? 's' : ''}. Tracez le suivant ou touchez « Suivant ».`; drawTmp(); return;
-    }
     if (G.cur.length < 2) { $('#gq small').textContent = 'Il faut au moins deux points.'; return; }
+    if (st.rep) {
+      (G.reps[st.id] = G.reps[st.id] || []).push({ label: $('#glbl').value.trim(), points: G.cur.slice() }); G.cur = []; buildFromGuide();
+      const k = G.reps[st.id].length; $('#glbl').value = ''; $('#gq small').textContent = `${k} ligne${k > 1 ? 's' : ''} placée${k > 1 ? 's' : ''}. Tracez la suivante ou touchez « Suivant ».`; drawTmp(); return;
+    }
     G.pts[st.id] = G.cur.slice(); G.cur = []; nextG(true);
   };
   showG(); $('#guide').scrollIntoView({ block: 'nearest' });
@@ -185,46 +219,82 @@ function showG() {
   $('#gstep').textContent = `Point ${G.i + 1} / ${G.plan.length}${st.opt ? ' · facultatif' : ''}`;
   $('#gq').innerHTML = esc(st.q) + `<small>${esc(st.h || (st.type === 'line' ? '' : 'Touchez la carte à cet endroit.'))}</small>`;
   const gl = $('#glbl'); gl.classList.toggle('hide', !st.lbl); gl.value = st.lbl || '';
-  const ml = st.type === 'line' || st.type === 'poly';
-  $('#gskip').classList.toggle('hide', !st.opt); $('#gskip').textContent = st.type === 'poly' ? 'Suivant' : 'Passer';
-  $('#gundo').classList.toggle('hide', !ml); $('#gend').classList.toggle('hide', !ml); $('#gend').textContent = st.type === 'poly' ? 'Terminer le fuseau' : 'Terminer la ligne';
+  const ml = st.type === 'line';
+  $('#gskip').classList.toggle('hide', !st.opt); $('#gskip').textContent = st.rep ? 'Suivant' : 'Passer';
+  $('#gundo').classList.toggle('hide', !ml); $('#gend').classList.toggle('hide', !ml); $('#gend').textContent = 'Terminer la ligne';
   drawTmp();
 }
 function drawTmp() {
   tmpLayer.clearLayers(); if (!G || !G.cur.length) return;
-  tmpLayer.addLayer((G.plan[G.i]?.type === 'poly' && G.cur.length > 2 ? L.polygon : L.polyline)(G.cur, { color: '#777', weight: 3, dashArray: '5 5' }));
+  tmpLayer.addLayer(L.polyline(G.cur, { color: '#777', weight: 3, dashArray: '5 5' }));
   G.cur.forEach((p) => tmpLayer.addLayer(L.circleMarker(p, { radius: 5, color: '#777' })));
 }
 function guideClick(ev) {
   const st = G.plan[G.i], c = [+ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6)];
-  if (st.type === 'line' || st.type === 'poly') { G.cur.push(c); drawTmp(); return; }
-  G.pts[st.id] = c; if (st.lbl) G.lbls = Object.assign(G.lbls || {}, { [st.id]: $('#glbl').value.trim() }); nextG(true);
+  if (st.type === 'line') { G.cur.push(c); drawTmp(); return; }
+  if (st.rep) {
+    (G.reps[st.id] = G.reps[st.id] || []).push({ label: $('#glbl').value.trim(), pt: c }); buildFromGuide();
+    const k = G.reps[st.id].length; $('#gq small').textContent = `${k} placé${k > 1 ? 's' : ''}. Changez le nom et touchez la carte pour un autre, ou « Suivant ».`; return;
+  }
+  G.pts[st.id] = c; if (st.lbl) G.lbls[st.id] = $('#glbl').value.trim(); nextG(true);
 }
 function nextG(changed) {
   if (changed) buildFromGuide(); G.i++; G.cur = [];
-  if (G.i >= G.plan.length) { const n = S.els.filter((e) => e.src === 'guide').length; stopGuide(); setStatus(`Manœuvre dessinée à partir de vos points : ${n} éléments. Complétez avec « Outils libres » ou supprimez un élément dans la liste.`, 'ok'); return; }
+  if (G.i >= G.plan.length) { const n = S.els.filter((e) => e.src === 'guide').length; stopGuide(); setStatus(`Carte de la section dessinée à partir de vos points : ${n} éléments. Complétez avec « Outils libres » ou supprimez un élément dans la liste.`, 'ok'); return; }
   showG();
 }
 function buildFromGuide() {
-  const p = G.pts, l = G.lbls || {}, m = G.m, gr = p.gr;
-  const E = (G.fus || []).map((f) => ({ kind: 'fuseau', side: 'ami', label: f.label, points: f.points }));
-  const sect = (from, to, label, w) => { const d = Math.max(map.distance(from, to) * 1.15, 150); E.push({ kind: 'secteur', label, lat: from[0], lng: from[1], bearing: Math.round(bearing(from, to)), range: Math.round(d), width: w || 60 }); };
-  if (p.eni) E.push({ kind: 'unit', side: 'eni', echelon: 'groupe', label: 'ENI', lat: p.eni[0], lng: p.eni[1] });
-  if (gr) E.push({ kind: 'unit', side: 'ami', echelon: 'groupe', label: S.sess?.groupe ? `Gr ${S.sess.groupe}` : 'Gr', lat: gr[0], lng: gr[1] });
-  if (p.axe) E.push({ kind: 'axe', side: G.plan.find((s) => s.id === 'axe')?.eni ? 'eni' : 'ami', label: { 'Éclairer': 'Éclairage', 'Reconnaître': 'Reco', "S'emparer de": 'Assaut', 'Rompre le contact': 'Repli', 'Soutenir': 'Soutien', 'Défendre': 'Effort ENI' }[m] || 'Axe', points: p.axe });
-  if (p.obj) E.push({ kind: 'objectif', label: l.obj || '1', lat: p.obj[0], lng: p.obj[1] });
-  if (p.cible && gr) {
-    sect(gr, p.cible, { Surveiller: 'Surveillance', Appuyer: 'Tir', Couvrir: 'Couverture', 'Défendre': 'Tir' }[m] || 'Secteur', m === 'Couvrir' ? 90 : 60);
-    if (m === 'Appuyer') E.push({ kind: 'objectif', label: l.cible || '1', lat: p.cible[0], lng: p.cible[1] });
+  const p = G.pts, l = G.lbls, d = S.data, sec = S.sess.section, E = [];
+  const unit = (pt, side, echelon, label) => pt && E.push({ kind: 'unit', side, echelon, label, lat: pt[0], lng: pt[1] });
+  const sect = (from, to, label, w) => { const r = Math.max(map.distance(from, to) * 1.15, 150); E.push({ kind: 'secteur', label, lat: from[0], lng: from[1], bearing: Math.round(bearing(from, to)), range: Math.round(r), width: w || 60 }); };
+  const task = (t, from, to, who) => from && to && E.push({ kind: 'tache', task: t, from, to, who });
+  const axe = (pts, label, side = 'ami') => pts && pts.length > 1 && E.push({ kind: 'axe', side, label, points: pts });
+  // Ennemi
+  unit(p.eni_imm, 'eni', 'aucun', 'ENI imm.'); unit(p.eni_ult, 'eni', 'aucun', 'ENI ult.'); axe(p.h1, 'H1', 'eni');
+  // Section
+  const S0 = p.sec, who = `S ${sec}`;
+  unit(S0, 'ami', 'section', who);
+  if (S0) {
+    const v = d.mission;
+    if (v === 'Éclairer') axe(p.sec_axe, 'Éclairage');
+    if (v === 'Reconnaître') { axe(p.sec_axe, 'Reco'); if (p.sec_obj) E.push({ kind: 'objectif', label: l.sec_obj || 'RECO', lat: p.sec_obj[0], lng: p.sec_obj[1] }); }
+    if (v === 'Surveiller' && p.sec_cible) sect(S0, p.sec_cible, `Surveillance ${who}`, 70);
+    if (v === 'Couvrir') task('cover', S0, p.sec_cible, who);
+    if (v === 'Guider') { axe(p.sec_axe, 'Guidage'); unit(p.sec_ami, 'ami', 'aucun', 'Guidé'); }
+    if (v === "S'emparer de" && p.sec_obj) { task('seize', S0, p.sec_obj, who); E.push({ kind: 'objectif', label: l.sec_obj || '1', lat: p.sec_obj[0], lng: p.sec_obj[1] }); }
+    if (v === 'Fixer') task('fix', S0, p.sec_cible, who);
+    if (v === 'Détruire') task('destroy', S0, p.sec_cible, who);
+    if (v === 'Tenir') task('retain', dest(S0[0], S0[1], 180, 300), S0, who);
+    if (v === 'Interdire') task('block', S0, p.sec_cible, who);
+    if (v === 'Appuyer') task('support', S0, p.sec_cible, who);
+    if (v === 'Rompre le contact') { axe(p.sec_axe, 'Repli'); if (p.sec_pr) E.push({ kind: 'point', label: l.sec_pr || 'PR', lat: p.sec_pr[0], lng: p.sec_pr[1] }); }
   }
-  if (p.eqa) { E.push({ kind: 'unit', side: 'ami', echelon: 'equipe', label: 'Éq. A', lat: p.eqa[0], lng: p.eqa[1] }); if (p.cible) sect(p.eqa, p.cible, 'Éq. A', 45); }
-  if (p.eqb) { E.push({ kind: 'unit', side: 'ami', echelon: 'equipe', label: 'Éq. B', lat: p.eqb[0], lng: p.eqb[1] }); if (p.cible) sect(p.eqb, p.cible, 'Éq. B', 45); }
-  if (p.ami) E.push({ kind: 'unit', side: 'ami', echelon: 'section', label: 'Ami', lat: p.ami[0], lng: p.ami[1] });
-  if (p.app) { E.push({ kind: 'unit', side: 'ami', echelon: 'equipe', label: 'Appui', lat: p.app[0], lng: p.app[1] }); if (p.obj) sect(p.app, p.obj, 'Appui', 40); }
-  if (p.pr) E.push({ kind: 'point', label: l.pr || 'PR', lat: p.pr[0], lng: p.pr[1] });
-  if (p.chef) E.push({ kind: 'chef', role: 'chef', lat: p.chef[0], lng: p.chef[1] });
-  if (p.adj) E.push({ kind: 'chef', role: 'adjoint', lat: p.adj[0], lng: p.adj[1] });
+  // Groupes
+  groupsOf(sec).forEach((n) => {
+    const gp = p[`g${n}`], v = (d.grp || {})[n]?.verbe, w = `Gr ${n}`; if (!gp) return;
+    unit(gp, 'ami', 'groupe', w);
+    const cible = p[`g${n}_cible`], obj = p[`g${n}_obj`];
+    if (v === 'Éclairer') axe(p[`g${n}_axe`], `Éclairage ${w}`);
+    if (v === 'Reconnaître') { axe(p[`g${n}_axe`], `Reco ${w}`); if (obj) E.push({ kind: 'objectif', label: 'RECO', lat: obj[0], lng: obj[1] }); }
+    if (v === 'Surveiller' && cible) sect(gp, cible, w, 50);
+    if (v === 'Appuyer') task('support', gp, cible, w);
+    if (v === 'Couvrir') task('cover', gp, cible, w);
+    if (v === 'Défendre' && cible) sect(gp, cible, `Tir ${w}`, 60);
+    if (v === "S'emparer de" && obj) { task('seize', gp, obj, w); E.push({ kind: 'objectif', label: w, lat: obj[0], lng: obj[1] }); }
+    if (v === 'Soutenir' && p[`g${n}_ami`]) axe([gp, p[`g${n}_ami`]], `Soutien ${w}`);
+    if (v === 'Rompre le contact') axe(p[`g${n}_axe`], `Repli ${w}`);
+  });
+  // Autres sections : début → fin
+  SECTIONS.filter((n) => n !== sec).forEach((n) => {
+    const a = p[`s${n}_deb`], b = p[`s${n}_fin`], lab = `S ${n}`;
+    unit(a, 'ami', 'section', lab);
+    if (b && (!a || map.distance(a, b) > 30)) { unit(b, 'ami', 'section', lab); if (a) E.push({ kind: 'axe', side: 'ami', label: '', points: [a, b] }); }
+  });
+  // Coordination, soutien, renforts, chef
+  (G.reps.lima || []).forEach((x) => E.push({ kind: 'lima', label: x.label, points: x.points }));
   if (p.evasan) E.push({ kind: 'point', label: 'EVASAN', lat: p.evasan[0], lng: p.evasan[1] });
+  (G.reps.renf || []).forEach((x) => unit(x.pt, 'ami', 'aucun', x.label || 'Renfort'));
+  if (p.cds) E.push({ kind: 'chef', role: 'cds', lat: p.cds[0], lng: p.cds[1] });
   S.els = S.els.filter((e) => e.src !== 'guide').concat(E.map((e) => ({ ...e, src: 'guide' }))); save(); drawEls();
 }
 

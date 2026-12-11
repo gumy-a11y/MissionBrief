@@ -5,7 +5,7 @@ import { S, hooks } from './state.js';
 import { ROLES, SECTIONS, groupsOf, seatLabel } from './data.js';
 import * as db from './db.js';
 import { renderCarte, destroyCarte, redrawCarte } from './carte.js';
-import { renderMaMission, renderOrdreLecture, destroyOrdre } from './ordre.js';
+import { renderMaMission, renderOrdreLecture, renderTemps1, destroyOrdre } from './ordre.js';
 import { renderNotes } from './notes.js';
 
 /* ======================================================================
@@ -206,7 +206,7 @@ function loadMission(row) {
 async function enterSession(r) {
   S.sess = r; store.set('mb.last.' + S.user, { code: r.code });
   Object.assign(S, { mission: null, data: {}, els: [], zone: null, notes: [], view: null, tab: 'mission', editing: false });
-  if (r.role === 'CDG') {
+  if (r.role === 'CDG' || r.role === 'CDS') {
     let row = null; const curId = store.get(curKey());
     try {
       if (curId) { row = await db.getMission(curId); if (row && row.author !== S.user) row = null; }
@@ -279,11 +279,13 @@ function render() {
   const v = $('#view');
   if (S.view?.type === 'backlog') { renderBacklog(v); return; }
   if (S.view?.type === 'ordre') { renderOrdre(v, S.view.id); return; }
+  if (S.view?.type === 't1') { renderT1View(v, S.view.id); return; }
   const role = S.sess.role;
-  if (role !== 'CDG') { renderAttente(v, role); return; }
+  if (role === 'CDU') { renderAttente(v, role); return; }
+  if (role === 'CDG' && S.tab === 'carte') { renderCarteSection(v); return; }
   if (!S.mission) {
     v.innerHTML = `<div class="step empty"><p class="eyebrow">${esc(seatLabel(S.sess.seat, true))}</p><h2>Aucune mission en cours</h2>
-      <p class="lead">Créez la première mission de votre groupe dans cette session, ou reprenez-en une depuis le backlog.</p>
+      <p class="lead">Créez le premier ordre de votre ${role === 'CDS' ? 'section (OPO)' : 'groupe (SMEPP)'} dans cette session, ou reprenez-en un depuis le backlog.</p>
       <div class="tools"><button class="btn" id="eNew">Nouvelle mission</button><button class="btn ghost" id="eBack">Backlog</button></div></div>`;
     $('#eNew').onclick = hooks.newMission; $('#eBack').onclick = () => openView({ type: 'backlog' });
     return;
@@ -292,9 +294,9 @@ function render() {
 }
 function renderAttente(v, role) {
   const txt = {
-    mission: [`Cadre d'ordre OPO ${role}`, `La rédaction de l'ordre du ${role} arrive en V3, avec les temps de la manœuvre.`],
-    carte: [`Carte du ${role}`, `La carte du ${role} arrive avec son cadre d'ordre (V3).`],
-    note: ['Notes', `Les notes sont rattachées à une mission : disponibles pour le ${role} en V3.`],
+    mission: [`Cadre d'ordre OPO ${role}`, `La rédaction de l'ordre du ${role} arrive en V4.`],
+    carte: [`Carte du ${role}`, `La carte du ${role} arrive avec son cadre d'ordre (V4).`],
+    note: ['Notes', `Les notes sont rattachées à un ordre : disponibles pour le ${role} en V4.`],
   }[S.tab];
   v.innerHTML = `<div class="step empty"><p class="eyebrow">${esc(seatLabel(S.sess.seat, true))}</p><h2>${esc(txt[0])}</h2>
     <p class="lead">${esc(txt[1])}</p><p>En attendant, consultez les ordres que vous êtes autorisé à voir.</p>
@@ -302,6 +304,37 @@ function renderAttente(v, role) {
   $('#aOrd').onclick = () => openDrawer(true);
 }
 function openView(view) { flush(); S.view = view; closeDrawer(); render(); scrollTo(0, 0); }
+
+/* ---------- Temps 1 de la section (CDG) ---------- */
+let t1Cache = null;
+async function loadT1() { try { t1Cache = await db.temps1Section(S.sess.session_id); } catch (e) { t1Cache = []; toast(e.message, true); } return t1Cache; }
+async function renderCarteSection(v) {
+  v.innerHTML = '<div class="step"><p class="note"><span class="spin"></span>Chargement de la carte de la section…</p></div>';
+  const list = await loadT1();
+  if (S.view || S.tab !== 'carte') return;
+  if (!list.length) {
+    v.innerHTML = `<div class="step empty"><p class="eyebrow">Section ${S.sess.section} · Temps 1</p><h2>Carte de la section</h2>
+      <p class="lead">Votre chef de section n'a pas encore enregistré son OPO dans cette session. Sa carte du temps 1 s'affichera ici.</p></div>`;
+    return;
+  }
+  const pick = (i) => {
+    renderTemps1(v, list[i], null);
+    if (list.length > 1) {
+      const bar = document.createElement('div'); bar.className = 'chipsel';
+      bar.innerHTML = list.map((t, j) => `<button class="btn ghost sm" aria-pressed="${j === i}" data-j="${j}">Mission ${t.numero}</button>`).join('');
+      bar.onclick = (e) => { const b = e.target.closest('[data-j]'); if (b) pick(+b.dataset.j); };
+      v.querySelector('.fiche').prepend(bar);
+    }
+  };
+  pick(0);
+}
+async function renderT1View(v, id) {
+  v.innerHTML = '<div class="step"><p class="note"><span class="spin"></span>Chargement…</p></div>';
+  const t = (await loadT1()).find((x) => x.id === id);
+  if (S.view?.id !== id) return;
+  if (!t) { v.innerHTML = '<div class="step"><p class="msg">Extrait introuvable ou non consultable.</p></div>'; return; }
+  renderTemps1(v, t, () => { S.view = null; render(); });
+}
 
 async function renderOrdre(v, id) {
   v.innerHTML = '<div class="step"><p class="note"><span class="spin"></span>Chargement de l\'ordre…</p></div>';
@@ -318,7 +351,7 @@ function regle() {
   const { role, section } = S.sess;
   if (role === 'CDU') return 'Tous les ordres enregistrés de la session.';
   if (role === 'CDS') return `Ordres des groupes de la section ${section} et des autres chefs de section.`;
-  return `Ordres des autres groupes de la section ${section}.`;
+  return `Temps 1 de votre chef de section et ordres des autres groupes de la section ${section}.`;
 }
 const groupBySeat = (rows) => { const g = {}; rows.forEach((r) => { (g[r.seat] = g[r.seat] || []).push(r); }); return Object.entries(g); };
 
@@ -328,6 +361,8 @@ async function renderBacklog(v) {
   try { rows = await db.listMissions(S.sess.session_id); } catch (e) { v.innerHTML = `<div class="step"><p class="msg">${esc(e.message)}</p></div>`; return; }
   if (S.view?.type !== 'backlog') return;
   const mine = rows.filter((r) => r.author === S.user), others = rows.filter((r) => r.author !== S.user);
+  const t1 = S.sess.role === 'CDG' ? await loadT1() : [];
+  if (S.view?.type !== 'backlog') return;
   const row = (r, own) => `<li><div><b>Mission ${r.numero}</b> · ${esc(r.verbe || 'sans verbe')}
       <span class="badge ${r.statut}">${r.statut === 'enregistree' ? 'Enregistrée' : 'Brouillon'}</span>
       <small class="dim">mise à jour ${ddmm(new Date(r.updated_at))} ${hhmm(new Date(r.updated_at))}</small></div>
@@ -335,14 +370,16 @@ async function renderBacklog(v) {
   v.innerHTML = `<div class="step">
     <p class="eyebrow">Session <span class="mono">${esc(S.sess.code)}</span></p><h2>Backlog</h2>
     <p class="lead">Missions de la session que vous pouvez consulter. ${esc(regle())}</p>
-    ${S.sess.role === 'CDG' ? `<div class="tools"><button class="btn" id="bNew">Nouvelle mission</button></div>
+    ${t1.length ? `<h3 class="bh">Section ${S.sess.section} · Temps 1</h3><ul class="blist">${t1.map((t) => `<li><div><b>Mission ${t.numero}</b> · ${esc(t.data?.mission || 'sans verbe')}<small class="dim">extrait de l'OPO du chef de section</small></div><button class="btn ghost sm" data-t1="${t.id}">Consulter</button></li>`).join('')}</ul>` : ''}
+    ${S.sess.role !== 'CDU' ? `<div class="tools"><button class="btn" id="bNew">Nouvelle mission</button></div>
       <h3 class="bh">Mes missions</h3><ul class="blist">${mine.length ? mine.map((r) => row(r, true)).join('') : '<li class="empty-li">Aucune mission.</li>'}</ul>` : ''}
     ${groupBySeat(others).map(([seat, rs]) => `<h3 class="bh">${esc(seatLabel(seat, true))}</h3><ul class="blist">${rs.map((r) => row(r, false)).join('')}</ul>`).join('')}
-    ${!others.length ? '<p class="note">Aucun ordre d\'un autre chef n\'est consultable pour l\'instant.</p>' : ''}
+    ${!others.length && !t1.length ? '<p class="note">Aucun ordre d\'un autre chef n\'est consultable pour l\'instant.</p>' : ''}
   </div>`;
   const bn = $('#bNew'); if (bn) bn.onclick = hooks.newMission;
   v.onclick = async (e) => {
-    const t = e.target.closest('[data-take]'), s = e.target.closest('[data-see]');
+    const t = e.target.closest('[data-take]'), s = e.target.closest('[data-see]'), t1b = e.target.closest('[data-t1]');
+    if (t1b) { openView({ type: 't1', id: t1b.dataset.t1 }); return; }
     if (t) { if (S.mission?.id !== t.dataset.take) { await flush(); try { loadMission(await db.getMission(t.dataset.take)); } catch (x) { toast(x.message, true); return; } } go('mission'); }
     if (s) openView({ type: 'ordre', id: s.dataset.see });
   };
@@ -365,7 +402,7 @@ async function openDrawer(expand) {
       <button class="ditem" id="dOrd" aria-expanded="${!!expand}">Les ordres<span class="chev">›</span></button>
       <div class="dsub ${expand ? '' : 'hide'}" id="dSub"><p class="note"><span class="spin"></span>Chargement…</p></div>
       <button class="ditem" id="dBack">Backlog</button>
-      ${s.role === 'CDG' ? '<button class="ditem" id="dNew">Nouvelle mission</button>' : ''}
+      ${s.role !== 'CDU' ? '<button class="ditem" id="dNew">Nouvelle mission</button>' : ''}
       <button class="ditem" id="dRole">Changer de rôle</button>
       <button class="ditem" id="dSess">Changer de session</button>
     </nav>`;
@@ -378,11 +415,14 @@ async function openDrawer(expand) {
   $('#dRole').onclick = changeRole;
   try {
     const rows = (await db.listMissions(s.session_id)).filter((r) => r.author !== S.user && r.statut === 'enregistree');
+    const t1 = s.role === 'CDG' ? await loadT1() : [];
     const sub = $('#dSub'); if (!sub) return;
-    sub.innerHTML = `<p class="note">${esc(regle())}</p>` + (rows.length
+    sub.innerHTML = `<p class="note">${esc(regle())}</p>`
+      + (t1.length ? `<p class="dgrp">Section ${s.section} · Temps 1</p>${t1.map((t) => `<button class="dlink" data-t1="${t.id}">Mission ${t.numero} · ${esc(t.data?.mission || 'sans verbe')}</button>`).join('')}` : '')
+      + (rows.length
       ? groupBySeat(rows).map(([seat, rs]) => `<p class="dgrp">${esc(seatLabel(seat, true))}</p>${rs.map((r) => `<button class="dlink" data-id="${r.id}">Mission ${r.numero} · ${esc(r.verbe || 'sans verbe')}</button>`).join('')}`).join('')
-      : '<p class="note">Aucun ordre consultable pour l\'instant.</p>');
-    sub.onclick = (e) => { const b = e.target.closest('[data-id]'); if (b) openView({ type: 'ordre', id: b.dataset.id }); };
+      : (t1.length ? '' : '<p class="note">Aucun ordre consultable pour l\'instant.</p>'));
+    sub.onclick = (e) => { const b = e.target.closest('[data-id]'), c = e.target.closest('[data-t1]'); if (b) openView({ type: 'ordre', id: b.dataset.id }); if (c) openView({ type: 't1', id: c.dataset.t1 }); };
   } catch (e) { const sub = $('#dSub'); if (sub) sub.innerHTML = `<p class="msg">${esc(e.message)}</p>`; }
 }
 $('#menuBtn').onclick = () => ($('#drawer').classList.contains('hide') ? openDrawer(false) : closeDrawer());
